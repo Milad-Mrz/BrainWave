@@ -9,6 +9,28 @@ can re-import improved CSV files without losing card history.
 
 ## Quick Start
 
+Start the local web app:
+
+```bash
+python3 webapp.py
+```
+
+Then open:
+
+```text
+http://127.0.0.1:8000
+```
+
+The web app has a large flashcard view, deck filtering, mistake-focused review,
+CSV import by local path, and an audio button for pronunciation.
+
+The audio button uses the browser's free Web Speech API. No API key is needed.
+If your browser or operating system has a Luxembourgish voice, BrainWave asks for
+`lb-LU`. If not, it falls back to German, French, or the first available voice.
+Keep the `pronunciation` CSV column filled when exact pronunciation matters.
+
+CLI commands still work:
+
 ```bash
 python3 brainwave.py import data/luxembourgish_sample.csv
 python3 brainwave.py stats

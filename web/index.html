@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>BrainWave</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <main class="app">
+      <aside class="sidebar">
+        <div>
+          <p class="eyebrow">BrainWave</p>
+          <h1>Luxembourgish review</h1>
+        </div>
+
+        <section class="panel">
+          <label for="category">Deck</label>
+          <select id="category">
+            <option value="">All due cards</option>
+          </select>
+
+          <label class="check">
+            <input id="mistakes" type="checkbox">
+            Focus mistakes
+          </label>
+        </section>
+
+        <section class="panel">
+          <label for="csvPath">Import CSV path</label>
+          <div class="inline">
+            <input id="csvPath" value="data/luxembourgish_sample.csv">
+            <button id="importBtn">Import</button>
+          </div>
+          <p id="importStatus" class="muted"></p>
+        </section>
+
+        <section class="panel stats">
+          <div class="stat">
+            <span>Total</span>
+            <strong id="totalCards">0</strong>
+          </div>
+          <div class="stat">
+            <span>Due</span>
+            <strong id="dueCards">0</strong>
+          </div>
+          <div class="stat">
+            <span>Difficult</span>
+            <strong id="hardCards">0</strong>
+          </div>
+        </section>
+      </aside>
+
+      <section class="study">
+        <div class="topbar">
+          <div>
+            <p id="cardMeta" class="meta">Ready</p>
+            <div id="streak" class="streak">0 remembered in a row</div>
+          </div>
+          <button id="speakBtn" class="iconBtn" title="Pronounce">Audio</button>
+        </div>
+
+        <article id="card" class="card">
+          <div id="front" class="front">Import your CSV, then start reviewing.</div>
+          <div id="pronunciation" class="pronunciation"></div>
+          <div id="answer" class="answer hidden"></div>
+          <div id="details" class="details"></div>
+        </article>
+
+        <div class="actions">
+          <button id="revealBtn" class="primary">Reveal</button>
+          <button id="missBtn" class="danger hidden">Missed</button>
+          <button id="knowBtn" class="success hidden">Remembered</button>
+        </div>
+      </section>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

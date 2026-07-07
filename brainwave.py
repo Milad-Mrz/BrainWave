@@ -193,6 +193,77 @@ def due_cards(
     )
 
 
+def row_to_card(card: sqlite3.Row) -> dict[str, object]:
+    front, back = card_front_back(card)
+    return {
+        "id": card["id"],
+        "category": card["category"],
+        "luxembourgish": card["luxembourgish"],
+        "translation": card["translation"],
+        "pronunciation": card["pronunciation"],
+        "example": card["example"],
+        "note": card["note"],
+        "box": card["box"],
+        "due_at": card["due_at"],
+        "mistakes": card["mistakes"],
+        "direction": card["direction"],
+        "front": front,
+        "back": back,
+    }
+
+
+def get_due_card(
+    database: Path,
+    category: str | None = None,
+    mistakes_only: bool = False,
+) -> dict[str, object] | None:
+    with connect(database) as conn:
+        cards = due_cards(conn, category, mistakes_only, 25)
+        if not cards:
+            return None
+        return row_to_card(random.choice(cards))
+
+
+def review_card(database: Path, card_id: int, remembered: bool) -> dict[str, object]:
+    with connect(database) as conn:
+        card = conn.execute("SELECT * FROM cards WHERE id = ?", (card_id,)).fetchone()
+        if not card:
+            raise KeyError(f"card {card_id} was not found")
+
+        box, direction, mistakes, due_at = schedule(card, remembered)
+        conn.execute(
+            """
+            UPDATE cards
+            SET box = ?, direction = ?, mistakes = ?, due_at = ?, updated_at = ?
+            WHERE id = ?
+            """,
+            (box, direction, mistakes, due_at, format_time(now_utc()), card_id),
+        )
+        conn.commit()
+
+        updated = conn.execute("SELECT * FROM cards WHERE id = ?", (card_id,)).fetchone()
+        return row_to_card(updated)
+
+
+def stats_rows(database: Path) -> list[dict[str, object]]:
+    with connect(database) as conn:
+        rows = conn.execute(
+            """
+            SELECT
+                category,
+                COUNT(*) AS total,
+                SUM(CASE WHEN due_at <= ? THEN 1 ELSE 0 END) AS due,
+                SUM(CASE WHEN mistakes >= 3 THEN 1 ELSE 0 END) AS difficult,
+                ROUND(AVG(box), 1) AS average_box
+            FROM cards
+            GROUP BY category
+            ORDER BY category
+            """,
+            (format_time(now_utc()),),
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+
 def schedule(card: sqlite3.Row, remembered: bool) -> tuple[int, int, int, str]:
     current_box = int(card["box"])
     direction = int(card["direction"])
@@ -286,29 +357,15 @@ def card_front_back(card: sqlite3.Row) -> tuple[str, str]:
 
 
 def stats(database: Path) -> None:
-    with connect(database) as conn:
-        rows = conn.execute(
-            """
-            SELECT
-                category,
-                COUNT(*) AS total,
-                SUM(CASE WHEN due_at <= ? THEN 1 ELSE 0 END) AS due,
-                SUM(CASE WHEN mistakes >= 3 THEN 1 ELSE 0 END) AS difficult
-            FROM cards
-            GROUP BY category
-            ORDER BY category
-            """,
-            (format_time(now_utc()),),
-        ).fetchall()
+    rows = stats_rows(database)
+    if not rows:
+        print("No cards imported yet.")
+        return
 
-        if not rows:
-            print("No cards imported yet.")
-            return
-
-        print("Category | Total | Due | Difficult")
-        print("-" * 35)
-        for row in rows:
-            print(f"{row['category']} | {row['total']} | {row['due'] or 0} | {row['difficult'] or 0}")
+    print("Category | Total | Due | Difficult")
+    print("-" * 35)
+    for row in rows:
+        print(f"{row['category']} | {row['total']} | {row['due'] or 0} | {row['difficult'] or 0}")
 
 
 def export_csv(database: Path, csv_path: Path) -> None:
