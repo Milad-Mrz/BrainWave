@@ -1,26 +1,105 @@
-<p align="center">
-  <img src="./images/logo_4.jpeg" alt="-_-">
-</p>
-
 # BrainWave
-BrainWave is an innovative flashcard system designed to supercharge your learning experience. Seamlessly blending neuroscience principles with cutting-edge technology, BrainWave optimizes memory retention and comprehension. With customizable decks and interactive quizzes, you can tailor your study sessions to your unique learning style. Whether you're studying for exams, learning a new language, or mastering a skill, BrainWave empowers you to unlock your full learning potential. Say goodbye to traditional rote memorization and hello to efficient, effective learning with BrainWave.
 
-# 
-This is enhance a flashcard system using deep learning is by incorporating natural language processing (NLP) techniques to automatically generate flashcards from text-based learning materials. Here's an idea of how it could work:
+BrainWave is a small spaced-repetition flashcard trainer. This rewrite is built
+for Luxembourgish vocabulary lists imported from CSV files.
 
-**Text Analysis:** Utilize NLP algorithms to analyze textbooks, articles, or lecture notes and extract key concepts, definitions, and important information.
+The old Kivy prototype is still in `source/`. The new app is `brainwave.py` and
+uses only the Python standard library. Study progress is saved in SQLite, so you
+can re-import improved CSV files without losing card history.
 
-**Content Summarization:** Use summarization techniques to condense lengthy text into concise flashcard prompts, ensuring that users focus on the most essential information.
+## Quick Start
 
-**Question Generation:** Employ deep learning models to generate quiz questions based on the extracted content. This could involve generating fill-in-the-blank questions, multiple-choice questions, or short-answer questions.
+```bash
+python3 brainwave.py import data/luxembourgish_sample.csv
+python3 brainwave.py stats
+python3 brainwave.py study
+```
 
-**Adaptive Learning:** Implement machine learning algorithms to track user performance and adaptively adjust the difficulty level and content of flashcards based on individual learning progress. For example, the system could prioritize flashcards on topics that the user struggles with or introduce new concepts gradually as mastery is achieved.
+Useful study options:
 
-**Feedback Mechanism:** Incorporate sentiment analysis to gather user feedback on flashcards, such as difficulty level or relevance, and use this information to continuously refine and improve the flashcard generation process.
+```bash
+python3 brainwave.py study --category Basics
+python3 brainwave.py study --mistakes
+python3 brainwave.py study --limit 10
+```
 
-By integrating these deep learning technologies into a flashcard system, we can create a more personalized, efficient, and effective learning experience for users, helping them master new concepts and retain information more effectively.
+Export your cards and progress:
 
+```bash
+python3 brainwave.py export progress.csv
+```
 
+Use a different database file:
 
+```bash
+python3 brainwave.py --db lux.db import my_words.csv
+python3 brainwave.py --db lux.db study
+```
 
+## CSV Format
 
+Save the file as UTF-8 CSV.
+
+Required columns:
+
+```csv
+category,luxembourgish,translation
+Basics,Moien,hello
+Basics,Merci,thank you
+```
+
+Recommended full format:
+
+```csv
+category,luxembourgish,translation,pronunciation,example,note
+Basics,Moien,hello,,"Moien, wei geet et?",Common greeting
+Basics,W.e.g.,please,,Kann ech w.e.g. e Kaffi kréien?,Short for wann ech gelift
+```
+
+Column meanings:
+
+- `category`: deck name, for example `Basics`, `Verbs`, `A1`, `Work`.
+- `luxembourgish`: the Luxembourgish word or phrase shown on the card.
+- `translation`: the meaning, usually English, French, German, or your native language.
+- `pronunciation`: optional pronunciation hint.
+- `example`: optional example sentence.
+- `note`: optional grammar, usage, or memory note.
+
+If a value contains a comma, wrap it in quotes:
+
+```csv
+Basics,Jo,yes,,"Jo, dat ass richteg.",
+```
+
+The importer also accepts aliases from the old data format:
+
+- `SideA`, `front`, `word`, or `lb` can be used instead of `luxembourgish`.
+- `SideB`, `back`, `meaning`, `english`, or `en` can be used instead of `translation`.
+- `deck` can be used instead of `category`.
+
+If `category` is missing, the import command uses `Luxembourgish` by default:
+
+```bash
+python3 brainwave.py import words.csv --category A1
+```
+
+## Learning Model
+
+Cards move through Leitner boxes:
+
+```text
+0, 1, 3, 7, 15, 30, 60, 120 days
+```
+
+When you remember a card, it moves to the next box. When you miss it, it resets
+to box `0`, gets another review in about six hours, and the mistake count goes
+up. `study --mistakes` focuses on cards with at least three mistakes.
+
+After a card reaches the final box, BrainWave alternates the direction so you
+also practice translation to Luxembourgish.
+
+## Tests
+
+```bash
+python3 -m unittest discover -s tests
+```
