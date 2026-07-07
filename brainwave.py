@@ -15,6 +15,24 @@ from pathlib import Path
 BOX_DAYS = [0, 1, 3, 7, 15, 30, 60, 120]
 DEFAULT_DATABASE = Path("brainwave.db")
 
+EXAM_CATEGORIES = {
+    "01": "Introduction & Personal Background",
+    "02": "Family & Friends",
+    "03": "Housing & Living Conditions",
+    "04": "Languages",
+    "05": "Work & Profession",
+    "06": "Studies & Education",
+    "07": "Hobbies & Leisure",
+    "08": "Sports & Fitness",
+    "09": "Holidays & Travel",
+    "10": "Household Chores",
+    "11": "Eating & Drinking",
+    "12": "Shopping & Commerce",
+    "13": "Transport & Mobility",
+    "14": "Healthy Living & Health",
+    "15": "Media, Technology & Reading",
+}
+
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS cards (
@@ -36,6 +54,23 @@ CREATE TABLE IF NOT EXISTS cards (
 
 CREATE INDEX IF NOT EXISTS idx_cards_due ON cards(category, due_at);
 CREATE INDEX IF NOT EXISTS idx_cards_mistakes ON cards(mistakes);
+
+CREATE TABLE IF NOT EXISTS exam_categories (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE,
+    sort_order INTEGER NOT NULL UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS card_exam_categories (
+    card_id INTEGER NOT NULL,
+    category_id TEXT NOT NULL,
+    PRIMARY KEY (card_id, category_id),
+    FOREIGN KEY (card_id) REFERENCES cards(id) ON DELETE CASCADE,
+    FOREIGN KEY (category_id) REFERENCES exam_categories(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_card_exam_categories_category
+ON card_exam_categories(category_id, card_id);
 """
 
 
@@ -59,8 +94,21 @@ def format_time(value: dt.datetime) -> str:
 def connect(database: Path) -> sqlite3.Connection:
     conn = sqlite3.connect(database)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(SCHEMA)
+    seed_exam_categories(conn)
     return conn
+
+
+def seed_exam_categories(conn: sqlite3.Connection) -> None:
+    conn.executemany(
+        """
+        INSERT INTO exam_categories (id, name, sort_order)
+        VALUES (?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET name = excluded.name, sort_order = excluded.sort_order
+        """,
+        [(category_id, name, int(category_id)) for category_id, name in EXAM_CATEGORIES.items()],
+    )
 
 
 def normalize_row(row: dict[str, str], fallback_category: str) -> dict[str, str]:
@@ -72,12 +120,14 @@ def normalize_row(row: dict[str, str], fallback_category: str) -> dict[str, str]
     luxembourgish = first_present(lowered, "luxembourgish", "lb", "word", "front", "sidea")
     translation = first_present(lowered, "translation", "english", "en", "meaning", "back", "sideb")
     category = first_present(lowered, "category", "deck", default=fallback_category)
+    category_ids = first_present(lowered, "category_ids", "categories", "exam_categories")
 
     if not luxembourgish or not translation:
         raise ValueError("each row needs Luxembourgish text and a translation")
 
     return {
         "category": category,
+        "category_ids": category_ids,
         "luxembourgish": luxembourgish,
         "translation": translation,
         "pronunciation": first_present(lowered, "pronunciation", "ipa", "audio_hint"),
@@ -92,6 +142,81 @@ def first_present(data: dict[str, str], *keys: str, default: str = "") -> str:
         if value:
             return value
     return default
+
+
+def resolve_exam_categories(conn: sqlite3.Connection, row: dict[str, str]) -> list[str]:
+    raw_values = []
+    if row.get("category_ids"):
+        raw_values.extend(split_categories(row["category_ids"]))
+    raw_values.append(row["category"])
+
+    resolved: list[str] = []
+    for raw in raw_values:
+        value = raw.strip()
+        if not value:
+            continue
+        category_id = category_id_for(conn, value)
+        if category_id and category_id not in resolved:
+            resolved.append(category_id)
+    return resolved
+
+
+def split_categories(value: str) -> list[str]:
+    return [part.strip() for part in value.replace("|", ";").replace(",", ";").split(";")]
+
+
+def category_id_for(conn: sqlite3.Connection, value: str) -> str | None:
+    lowered = value.casefold()
+    if value in EXAM_CATEGORIES:
+        return value
+    if lowered.isdigit() and len(lowered) == 1:
+        padded = lowered.zfill(2)
+        if padded in EXAM_CATEGORIES:
+            return padded
+
+    row = conn.execute(
+        """
+        SELECT id FROM exam_categories
+        WHERE lower(name) = lower(?)
+        """,
+        (value,),
+    ).fetchone()
+    return str(row["id"]) if row else None
+
+
+def category_filter_clause(
+    conn: sqlite3.Connection,
+    category: str | None,
+    params: list[object],
+) -> str:
+    if not category:
+        return ""
+    category_id = category_id_for(conn, category)
+    if category_id:
+        params.append(category_id)
+        return """
+        EXISTS (
+            SELECT 1 FROM card_exam_categories cec
+            WHERE cec.card_id = cards.id AND cec.category_id = ?
+        )
+        """
+    params.append(category)
+    return "category = ?"
+
+
+def attach_exam_categories(
+    conn: sqlite3.Connection,
+    card_id: int,
+    category_ids: list[str],
+) -> None:
+    for category_id in category_ids:
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO card_exam_categories (card_id, category_id)
+            VALUES (?, ?)
+            """,
+            (card_id, category_id),
+        )
 
 
 def import_csv(database: Path, csv_path: Path, fallback_category: str) -> None:
@@ -117,19 +242,21 @@ def import_csv(database: Path, csv_path: Path, fallback_category: str) -> None:
                 existing = conn.execute(
                     """
                     SELECT id FROM cards
-                    WHERE category = ? AND luxembourgish = ? AND translation = ?
+                    WHERE luxembourgish = ? AND translation = ?
                     """,
-                    (row["category"], row["luxembourgish"], row["translation"]),
+                    (row["luxembourgish"], row["translation"]),
                 ).fetchone()
+                category_ids = resolve_exam_categories(conn, row)
 
                 if existing:
                     conn.execute(
                         """
                         UPDATE cards
-                        SET pronunciation = ?, example = ?, note = ?, updated_at = ?
+                        SET category = ?, pronunciation = ?, example = ?, note = ?, updated_at = ?
                         WHERE id = ?
                         """,
                         (
+                            row["category"],
                             row["pronunciation"],
                             row["example"],
                             row["note"],
@@ -137,9 +264,10 @@ def import_csv(database: Path, csv_path: Path, fallback_category: str) -> None:
                             existing["id"],
                         ),
                     )
+                    attach_exam_categories(conn, int(existing["id"]), category_ids)
                     updated += 1
                 else:
-                    conn.execute(
+                    cursor = conn.execute(
                         """
                         INSERT INTO cards (
                             category, luxembourgish, translation, pronunciation,
@@ -159,6 +287,7 @@ def import_csv(database: Path, csv_path: Path, fallback_category: str) -> None:
                             stamp,
                         ),
                     )
+                    attach_exam_categories(conn, int(cursor.lastrowid), category_ids)
                     inserted += 1
 
     print(f"Imported {inserted} new, updated {updated}, skipped {skipped}.")
@@ -169,23 +298,29 @@ def due_cards(
     category: str | None,
     mistakes_only: bool,
     limit: int,
+    random_any: bool = False,
 ) -> list[sqlite3.Row]:
-    clauses = ["due_at <= ?"]
-    params: list[object] = [format_time(now_utc())]
+    clauses = []
+    params: list[object] = []
+
+    if not random_any:
+        clauses.append("due_at <= ?")
+        params.append(format_time(now_utc()))
 
     if category:
-        clauses.append("category = ?")
-        params.append(category)
+        clauses.append(category_filter_clause(conn, category, params))
     if mistakes_only:
         clauses.append("mistakes >= 3")
 
     params.append(limit)
+    where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    order_sql = "ORDER BY RANDOM()" if random_any else "ORDER BY mistakes DESC, due_at ASC"
     return list(
         conn.execute(
             f"""
             SELECT * FROM cards
-            WHERE {" AND ".join(clauses)}
-            ORDER BY mistakes DESC, due_at ASC
+            {where_sql}
+            {order_sql}
             LIMIT ?
             """,
             params,
@@ -216,9 +351,10 @@ def get_due_card(
     database: Path,
     category: str | None = None,
     mistakes_only: bool = False,
+    random_any: bool = False,
 ) -> dict[str, object] | None:
     with connect(database) as conn:
-        cards = due_cards(conn, category, mistakes_only, 25)
+        cards = due_cards(conn, category, mistakes_only, 25, random_any)
         if not cards:
             return None
         return row_to_card(random.choice(cards))
@@ -250,16 +386,36 @@ def stats_rows(database: Path) -> list[dict[str, object]]:
         rows = conn.execute(
             """
             SELECT
-                category,
-                COUNT(*) AS total,
-                SUM(CASE WHEN due_at <= ? THEN 1 ELSE 0 END) AS due,
-                SUM(CASE WHEN mistakes >= 3 THEN 1 ELSE 0 END) AS difficult,
-                ROUND(AVG(box), 1) AS average_box
-            FROM cards
-            GROUP BY category
-            ORDER BY category
+                ec.id AS id,
+                ec.name AS category,
+                COUNT(cards.id) AS total,
+                COALESCE(SUM(CASE WHEN cards.due_at <= ? THEN 1 ELSE 0 END), 0) AS due,
+                COALESCE(SUM(CASE WHEN cards.mistakes >= 3 THEN 1 ELSE 0 END), 0) AS difficult,
+                COALESCE(ROUND(AVG(cards.box), 1), 0) AS average_box
+            FROM exam_categories ec
+            LEFT JOIN card_exam_categories cec ON cec.category_id = ec.id
+            LEFT JOIN cards ON cards.id = cec.card_id
+            GROUP BY ec.id, ec.name, ec.sort_order
+            ORDER BY ec.sort_order
             """,
             (format_time(now_utc()),),
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+
+def browse_cards(database: Path, category: str | None = None) -> list[dict[str, object]]:
+    with connect(database) as conn:
+        params: list[object] = []
+        clause = category_filter_clause(conn, category, params)
+        where_sql = f"WHERE {clause}" if clause else ""
+        rows = conn.execute(
+            f"""
+            SELECT id, category, luxembourgish, translation, box, due_at, mistakes
+            FROM cards
+            {where_sql}
+            ORDER BY lower(luxembourgish), translation
+            """,
+            params,
         ).fetchall()
         return [dict(row) for row in rows]
 
@@ -372,6 +528,7 @@ def export_csv(database: Path, csv_path: Path) -> None:
     with connect(database) as conn, csv_path.open("w", encoding="utf-8", newline="") as file:
         fields = [
             "category",
+            "category_ids",
             "luxembourgish",
             "translation",
             "pronunciation",
@@ -384,7 +541,26 @@ def export_csv(database: Path, csv_path: Path) -> None:
         ]
         writer = csv.DictWriter(file, fieldnames=fields)
         writer.writeheader()
-        for row in conn.execute(f"SELECT {', '.join(fields)} FROM cards ORDER BY category, luxembourgish"):
+        for row in conn.execute(
+            """
+            SELECT
+                cards.category,
+                COALESCE(GROUP_CONCAT(cec.category_id, ';'), '') AS category_ids,
+                cards.luxembourgish,
+                cards.translation,
+                cards.pronunciation,
+                cards.example,
+                cards.note,
+                cards.box,
+                cards.due_at,
+                cards.mistakes,
+                cards.direction
+            FROM cards
+            LEFT JOIN card_exam_categories cec ON cec.card_id = cards.id
+            GROUP BY cards.id
+            ORDER BY lower(cards.luxembourgish), cards.translation
+            """
+        ):
             writer.writerow(dict(row))
     print(f"Exported cards to {csv_path}.")
 

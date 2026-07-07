@@ -35,8 +35,15 @@ class BrainWaveHandler(BaseHTTPRequestHandler):
             query = parse_qs(parsed.query)
             category = single(query, "category") or None
             mistakes_only = single(query, "mistakes") == "1"
-            card = brainwave.get_due_card(self.database, category, mistakes_only)
+            random_any = single(query, "random") == "1"
+            card = brainwave.get_due_card(self.database, category, mistakes_only, random_any)
             self.send_json({"card": card})
+            return
+
+        if parsed.path == "/api/cards":
+            query = parse_qs(parsed.query)
+            category = single(query, "category") or None
+            self.send_json({"cards": brainwave.browse_cards(self.database, category)})
             return
 
         self.serve_static(parsed.path)

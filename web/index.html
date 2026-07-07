@@ -15,15 +15,22 @@
         </div>
 
         <section class="panel">
-          <label for="category">Deck</label>
+          <label for="category">Exam topic</label>
           <select id="category">
-            <option value="">All due cards</option>
+            <option value="">All Categories</option>
           </select>
 
           <label class="check">
             <input id="mistakes" type="checkbox">
             Focus mistakes
           </label>
+
+          <label class="check">
+            <input id="randomMode" type="checkbox">
+            Random in topic
+          </label>
+
+          <p id="categoryProgress" class="muted"></p>
         </section>
 
         <section class="panel">
@@ -48,6 +55,14 @@
             <span>Difficult</span>
             <strong id="hardCards">0</strong>
           </div>
+        </section>
+
+        <section class="panel browse">
+          <div class="browseHead">
+            <label>Browse</label>
+            <span id="browseCount" class="muted">0 words</span>
+          </div>
+          <div id="browseList" class="browseList"></div>
         </section>
       </aside>
 

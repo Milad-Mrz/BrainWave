@@ -124,6 +124,53 @@ input {
   font-size: 24px;
 }
 
+.browse {
+  min-height: 0;
+}
+
+.browseHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.browseList {
+  display: grid;
+  gap: 6px;
+  max-height: 34vh;
+  overflow: auto;
+  padding-right: 4px;
+}
+
+.browseRow {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 253, 248, 0.62);
+}
+
+.browseRow span,
+.browseRow small {
+  overflow-wrap: anywhere;
+}
+
+.browseRow span {
+  font-weight: 850;
+}
+
+.browseRow small {
+  color: var(--muted);
+}
+
+.browseMore {
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
 .study {
   min-width: 0;
   display: grid;

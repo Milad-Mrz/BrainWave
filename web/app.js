@@ -3,17 +3,22 @@ const state = {
   revealed: false,
   streak: 0,
   voices: [],
+  categories: [],
 };
 
 const els = {
   category: document.querySelector("#category"),
   mistakes: document.querySelector("#mistakes"),
+  randomMode: document.querySelector("#randomMode"),
+  categoryProgress: document.querySelector("#categoryProgress"),
   csvPath: document.querySelector("#csvPath"),
   importBtn: document.querySelector("#importBtn"),
   importStatus: document.querySelector("#importStatus"),
   totalCards: document.querySelector("#totalCards"),
   dueCards: document.querySelector("#dueCards"),
   hardCards: document.querySelector("#hardCards"),
+  browseCount: document.querySelector("#browseCount"),
+  browseList: document.querySelector("#browseList"),
   cardMeta: document.querySelector("#cardMeta"),
   streak: document.querySelector("#streak"),
   speakBtn: document.querySelector("#speakBtn"),
@@ -41,13 +46,14 @@ async function api(path, options = {}) {
 async function refreshStats() {
   const payload = await api("/api/stats");
   const rows = payload.categories || [];
+  state.categories = rows;
   const selected = els.category.value;
 
-  els.category.innerHTML = '<option value="">All due cards</option>';
+  els.category.innerHTML = '<option value="">All Categories</option>';
   for (const row of rows) {
     const option = document.createElement("option");
-    option.value = row.category;
-    option.textContent = `${row.category} (${row.due || 0} due)`;
+    option.value = row.id;
+    option.textContent = `${row.id}. ${row.category} (${row.total || 0})`;
     els.category.appendChild(option);
   }
   els.category.value = selected;
@@ -62,17 +68,20 @@ async function refreshStats() {
   els.totalCards.textContent = totals.total;
   els.dueCards.textContent = totals.due;
   els.hardCards.textContent = totals.hard;
+  renderProgress();
 }
 
 async function loadNext() {
   const params = new URLSearchParams();
   if (els.category.value) params.set("category", els.category.value);
   if (els.mistakes.checked) params.set("mistakes", "1");
+  if (els.randomMode.checked) params.set("random", "1");
 
   const payload = await api(`/api/next?${params}`);
   state.card = payload.card;
   state.revealed = false;
   renderCard();
+  await loadBrowse();
 }
 
 function renderCard() {
@@ -99,6 +108,46 @@ function renderCard() {
   if (state.card.example) addDetail("Example", state.card.example);
   if (state.card.note) addDetail("Note", state.card.note);
   updateStreak();
+}
+
+async function loadBrowse() {
+  const params = new URLSearchParams();
+  if (els.category.value) params.set("category", els.category.value);
+  const payload = await api(`/api/cards?${params}`);
+  const cards = payload.cards || [];
+  els.browseCount.textContent = `${cards.length} word${cards.length === 1 ? "" : "s"}`;
+  els.browseList.innerHTML = "";
+
+  for (const card of cards.slice(0, 160)) {
+    const row = document.createElement("div");
+    row.className = "browseRow";
+    row.innerHTML = `
+      <span>${escapeHtml(card.luxembourgish)}</span>
+      <small>${escapeHtml(card.translation)}</small>
+    `;
+    els.browseList.appendChild(row);
+  }
+
+  if (cards.length > 160) {
+    const more = document.createElement("div");
+    more.className = "browseMore";
+    more.textContent = `${cards.length - 160} more`;
+    els.browseList.appendChild(more);
+  }
+}
+
+function renderProgress() {
+  const selected = els.category.value;
+  if (!selected) {
+    els.categoryProgress.textContent = "Studying every official exam topic.";
+    return;
+  }
+  const row = state.categories.find((item) => item.id === selected);
+  if (!row) {
+    els.categoryProgress.textContent = "";
+    return;
+  }
+  els.categoryProgress.textContent = `${row.due || 0} due of ${row.total || 0} | average box ${row.average_box || 0}`;
 }
 
 function addDetail(label, value) {
@@ -184,8 +233,12 @@ els.missBtn.addEventListener("click", () => review(false));
 els.knowBtn.addEventListener("click", () => review(true));
 els.importBtn.addEventListener("click", importCsv);
 els.speakBtn.addEventListener("click", speak);
-els.category.addEventListener("change", loadNext);
+els.category.addEventListener("change", () => {
+  renderProgress();
+  loadNext();
+});
 els.mistakes.addEventListener("change", loadNext);
+els.randomMode.addEventListener("change", loadNext);
 
 document.addEventListener("keydown", (event) => {
   if (event.target.matches("input, select")) return;
