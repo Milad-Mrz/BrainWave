@@ -1,11 +1,12 @@
 # BrainWave
 
-BrainWave is a small spaced-repetition flashcard trainer. This rewrite is built
-for Luxembourgish vocabulary lists imported from CSV files.
+BrainWave is a small multi-user spaced-repetition flashcard trainer, built for
+Luxembourgish vocabulary lists imported from CSV files.
 
-The old Kivy prototype is still in `source/`. The new app is `brainwave.py` and
-uses only the Python standard library. Study progress is saved in SQLite, so you
-can re-import improved CSV files without losing card history.
+The old Kivy prototype is still in `source/`. The current app is `brainwave.py`
+(core logic and CLI) plus `webapp.py` (the local web server), using only the
+Python standard library. Vocabulary is shared; each account's study progress
+(Leitner position, due dates, mistakes) is kept separate.
 
 ## Quick Start
 
@@ -21,21 +22,64 @@ Then open:
 http://127.0.0.1:8000
 ```
 
-The web app has a large flashcard view, deck filtering, mistake-focused review,
-CSV import by local path, and an audio button for pronunciation.
+The first time you open it, register an account from the sign-in screen.
+Registration is open to anyone who can reach the server — this is meant to
+run on your own machine or trusted network, not to be exposed publicly.
 
-The audio button uses the browser's free Web Speech API. No API key is needed.
-If your browser or operating system has a Luxembourgish voice, BrainWave asks for
-`lb-LU`. If not, it falls back to German, French, or the first available voice.
-Keep the `pronunciation` CSV column filled when exact pronunciation matters.
+If `brainwave.db` already has vocabulary and progress from an earlier
+single-user version of BrainWave, the **first account you register inherits
+all of that existing progress automatically**. A one-time backup of the old
+database is written next to it as `brainwave.db.pre-multiuser-backup` before
+anything is changed. Accounts registered after the first start with no
+progress on any card, same as normal.
 
-CLI commands still work:
+## Studying
+
+- **Exam topic / Focus mistakes / Random in topic** in the sidebar filter and
+  order what you study.
+- **Total / Due / Difficult** are your own progress across every card.
+- The Leitner tracker (top right) groups the scheduler's 8 internal review
+  intervals into 5 learning **steps** — Step 1 (new/relearning) through
+  Step 5 (mature/long-term retention). Internally BrainWave still uses the
+  full 8-interval schedule; the UI only ever shows the 5-step summary.
+- **Audio** replays the current card's Luxembourgish pronunciation. Cards
+  auto-play as soon as they appear (see Auto Read below), unless the card is
+  a reversed/mature one showing the translation first — BrainWave stays
+  silent on those until you reveal, so audio never gives away the answer
+  you're being asked to recall.
+- Keyboard shortcuts: `Space` reveal, `A`/`S` replay audio, `←`/`1`/`J`
+  missed, `→`/`2`/`K` remembered. Shortcuts are ignored while typing in a
+  field.
+
+## Menu
+
+The menu (top right) holds everything that isn't day-to-day studying:
+
+- **Import vocabulary** — pick a CSV file from your computer (no server path
+  typing). Shows created/updated/skipped counts after import. 2 MB max.
+- **Statistics** — per-category total/due/difficult breakdown, including an
+  `Uncategorized` row for cards whose category doesn't match one of the 15
+  official exam topics.
+- **Preferences** — Auto Read (on by default) and theme, both saved to your
+  account and restored next time you sign in.
+- **Account** — shows who you're signed in as, and Log out.
+
+## CLI
+
+CLI commands operate directly on the database (a trusted local shell is
+already "authenticated"), scoped to a user with `--user`:
 
 ```bash
 python3 brainwave.py import data/luxembourgish_sample.csv
-python3 brainwave.py stats
-python3 brainwave.py study
+python3 brainwave.py study --user milad
+python3 brainwave.py stats --user milad
+python3 brainwave.py export progress.csv --user milad
 ```
+
+`--user` can be omitted when the database has exactly one account — it's
+picked automatically. With more than one account, BrainWave lists the
+existing usernames and asks you to pick one. `import` doesn't need `--user`:
+vocabulary is shared across every account.
 
 Useful study options:
 
@@ -43,12 +87,6 @@ Useful study options:
 python3 brainwave.py study --category Basics
 python3 brainwave.py study --mistakes
 python3 brainwave.py study --limit 10
-```
-
-Export your cards and progress:
-
-```bash
-python3 brainwave.py export progress.csv
 ```
 
 Use a different database file:
@@ -105,6 +143,13 @@ If `category` is missing, the import command uses `Luxembourgish` by default:
 python3 brainwave.py import words.csv --category A1
 ```
 
+Cards only count toward one of the 15 official exam topics if
+`category`/`category_ids` matches one of them. Otherwise they're tracked in
+an `Uncategorized` bucket in `stats` and the web app, and are still fully
+studiable. Re-importing a CSV updates a card's text (category, pronunciation,
+example, note) without touching anyone's study progress on it — cards are
+matched by `luxembourgish` + `translation`.
+
 ## Learning Model
 
 Cards move through Leitner boxes:
@@ -113,12 +158,28 @@ Cards move through Leitner boxes:
 0, 1, 3, 7, 15, 30, 60, 120 days
 ```
 
-When you remember a card, it moves to the next box. When you miss it, it resets
-to box `0`, gets another review in about six hours, and the mistake count goes
-up. `study --mistakes` focuses on cards with at least three mistakes.
+which the UI groups into 5 steps:
+
+```text
+Step 1: box 0            (new / relearning)
+Step 2: box 1, 3         (early learning)
+Step 3: box 7, 15        (intermediate)
+Step 4: box 30, 60       (advanced)
+Step 5: box 120          (mature / long-term retention)
+```
+
+When you remember a card, it moves to the next box and the mistake count goes
+down by one (never below zero). When you miss it, it resets to box `0`, gets
+another review in about six hours, and the mistake count goes up.
+`study --mistakes` / Focus mistakes uses cards with at least three mistakes,
+so a card drops out of that view once you've gotten it right enough times in
+a row.
 
 After a card reaches the final box, BrainWave alternates the direction so you
-also practice translation to Luxembourgish.
+also practice translation to Luxembourgish. Progress (box, due date, mistake
+count, direction) is per account; vocabulary (the word, translation,
+pronunciation, example, note, category) is shared by everyone using the same
+database.
 
 ## Tests
 

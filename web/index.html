@@ -7,7 +7,25 @@
     <link rel="stylesheet" href="/styles.css">
   </head>
   <body>
-    <main class="app">
+    <section id="authScreen" class="authScreen">
+      <form id="authForm" class="authCard">
+        <p class="eyebrow">BrainWave</p>
+        <h1 id="authTitle">Sign in</h1>
+
+        <label for="authUsername">Username</label>
+        <input id="authUsername" name="username" autocomplete="username" required>
+
+        <label for="authPassword">Password</label>
+        <input id="authPassword" name="password" type="password" autocomplete="current-password" required>
+
+        <p id="authError" class="authError hidden"></p>
+
+        <button id="authSubmit" class="primary" type="submit">Sign in</button>
+        <button id="authToggle" class="link" type="button">Need an account? Register</button>
+      </form>
+    </section>
+
+    <main id="app" class="app hidden">
       <aside class="sidebar">
         <div>
           <p class="eyebrow">BrainWave</p>
@@ -33,15 +51,6 @@
           <p id="categoryProgress" class="muted"></p>
         </section>
 
-        <section class="panel">
-          <label for="csvPath">Import CSV path</label>
-          <div class="inline">
-            <input id="csvPath" value="data/luxembourgish_sample.csv">
-            <button id="importBtn">Import</button>
-          </div>
-          <p id="importStatus" class="muted"></p>
-        </section>
-
         <section class="panel stats">
           <div class="stat">
             <span>Total</span>
@@ -56,14 +65,6 @@
             <strong id="hardCards">0</strong>
           </div>
         </section>
-
-        <section class="panel browse">
-          <div class="browseHead">
-            <label>Browse</label>
-            <span id="browseCount" class="muted">0 words</span>
-          </div>
-          <div id="browseList" class="browseList"></div>
-        </section>
       </aside>
 
       <section class="study">
@@ -72,23 +73,98 @@
             <p id="cardMeta" class="meta">Ready</p>
             <div id="streak" class="streak">0 remembered in a row</div>
           </div>
-          <button id="speakBtn" class="iconBtn" title="Pronounce">Audio</button>
+
+          <div id="leitner" class="leitner" aria-label="Learning progress by step"></div>
+
+          <button id="menuBtn" class="iconBtn menuBtn" type="button" aria-haspopup="true" aria-expanded="false">
+            &#9776; Menu
+          </button>
         </div>
 
-        <article id="card" class="card">
-          <div id="front" class="front">Import your CSV, then start reviewing.</div>
-          <div id="pronunciation" class="pronunciation"></div>
-          <div id="answer" class="answer hidden"></div>
-          <div id="details" class="details"></div>
-        </article>
+        <div class="bookFrame">
+          <div class="bookHinge bookHingeTop"></div>
+          <div class="bookHinge bookHingeBottom"></div>
+          <article id="card" class="book">
+            <div class="page pageLeft">
+              <div class="pageContent">
+                <div id="front" class="front">Loading…</div>
+                <div id="pronunciation" class="pronunciation"></div>
+              </div>
+            </div>
+            <div class="pageGutter"></div>
+            <div class="page pageRight">
+              <div class="pageContent">
+                <div id="answer" class="answer hidden"></div>
+                <div id="details" class="details"></div>
+              </div>
+            </div>
+          </article>
+        </div>
 
         <div class="actions">
-          <button id="revealBtn" class="primary">Reveal</button>
-          <button id="missBtn" class="danger hidden">Missed</button>
-          <button id="knowBtn" class="success hidden">Remembered</button>
+          <button id="speakBtn" class="iconBtn audioBtn" type="button" title="Pronounce (a)">&#128266; Audio</button>
+          <div class="primaryActions">
+            <button id="revealBtn" class="primary">Reveal</button>
+            <button id="missBtn" class="danger hidden">Missed</button>
+            <button id="knowBtn" class="success hidden">Remembered</button>
+          </div>
         </div>
       </section>
     </main>
+
+    <div id="menuOverlay" class="overlay hidden"></div>
+
+    <aside id="menuPanel" class="menuPanel hidden" aria-label="Menu">
+      <div class="menuHead">
+        <strong>Menu</strong>
+        <button id="menuClose" class="iconBtn small" type="button" aria-label="Close menu">&times;</button>
+      </div>
+
+      <section class="menuSection">
+        <h2>Vocabulary</h2>
+        <button id="openImportBtn" class="secondary" type="button">Import vocabulary…</button>
+      </section>
+
+      <section class="menuSection">
+        <h2>Statistics</h2>
+        <div id="statsTable" class="statsTable"></div>
+      </section>
+
+      <section class="menuSection">
+        <h2>Preferences</h2>
+        <label class="check">
+          <input id="autoReadToggle" type="checkbox">
+          Auto read cards
+        </label>
+        <label class="check">
+          <input id="themeToggle" type="checkbox">
+          Dark theme
+        </label>
+      </section>
+
+      <section class="menuSection">
+        <h2>Account</h2>
+        <p id="menuUsername" class="muted"></p>
+        <button id="logoutBtn" class="secondary" type="button">Log out</button>
+      </section>
+    </aside>
+
+    <div id="importOverlay" class="overlay hidden"></div>
+    <div id="importDialog" class="dialog hidden" role="dialog" aria-label="Import vocabulary">
+      <div class="dialogHead">
+        <strong>Import vocabulary</strong>
+        <button id="importClose" class="iconBtn small" type="button" aria-label="Close">&times;</button>
+      </div>
+      <p class="muted">
+        Choose a UTF-8 CSV file with <code>category,luxembourgish,translation</code> columns
+        (plus optional <code>pronunciation</code>, <code>example</code>, <code>note</code>).
+      </p>
+      <input id="importFile" type="file" accept=".csv,text/csv">
+      <label for="importCategory">Default category (used if the CSV omits one)</label>
+      <input id="importCategory" value="Luxembourgish">
+      <button id="importSubmit" class="primary" type="button">Import</button>
+      <p id="importStatus" class="muted"></p>
+    </div>
 
     <script src="/app.js"></script>
   </body>
