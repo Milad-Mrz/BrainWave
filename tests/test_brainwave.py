@@ -1,6 +1,9 @@
+import datetime as dt
+import os
 import sqlite3
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import brainwave
@@ -34,8 +37,106 @@ class BrainWaveTests(unittest.TestCase):
         box, direction, mistakes, _ = brainwave.schedule(card, remembered=True)
 
         self.assertEqual(box, 15)
-        self.assertEqual(direction, 0)
+        self.assertEqual(direction, 1)
         self.assertEqual(mistakes, 0)
+
+    def test_schedule_keeps_direction_for_new_cards(self):
+        card = fake_card(box=0, mistakes=0, direction=0)
+
+        box, direction, _, _ = brainwave.schedule(card, remembered=True)
+
+        self.assertEqual(box, 1)
+        self.assertEqual(direction, 0)
+
+    def test_schedule_flips_direction_from_first_box(self):
+        card = fake_card(box=1, mistakes=0, direction=0)
+
+        box, direction, _, _ = brainwave.schedule(card, remembered=True)
+
+        self.assertEqual(box, 3)
+        self.assertEqual(direction, 1)
+
+    def test_schedule_missed_card_comes_back_in_same_session(self):
+        card = fake_card(box=7, mistakes=0, direction=1)
+
+        _, direction, _, due_at = brainwave.schedule(card, remembered=False)
+
+        delay = brainwave.parse_time(due_at) - brainwave.now_utc()
+        self.assertLessEqual(delay, dt.timedelta(minutes=10))
+        self.assertGreater(delay, dt.timedelta(minutes=9))
+        self.assertEqual(direction, 1)
+
+    def test_schedule_caps_due_date_before_exam(self):
+        exam = (brainwave.now_utc() + dt.timedelta(days=5)).strftime("%Y-%m-%d")
+        card = fake_card(box=7, mistakes=0, direction=0)
+
+        with mock.patch.dict(os.environ, {brainwave.EXAM_DATE_ENV: exam}):
+            _, _, _, due_at = brainwave.schedule(card, remembered=True)
+            deadline = brainwave.exam_review_deadline()
+
+        self.assertEqual(brainwave.parse_time(due_at), deadline)
+
+    def test_word_info_gives_type_gender_and_spoken_forms(self):
+        info = brainwave.word_info("Aarbecht")
+        self.assertEqual(info["type"], "noun")
+        self.assertEqual(info["gender"], "f.")
+        self.assertEqual(info["forms"], ["Aarbechten"])
+        self.assertEqual(info["forms_label"], "plural")
+        verb = brainwave.word_info("kafen")
+        self.assertEqual(verb["type"], "verb")
+        self.assertEqual(verb["gender"], "")
+        self.assertIn("kaaft", verb["forms"])
+
+    def test_word_info_uses_hand_checked_types_and_phrases(self):
+        self.assertEqual(brainwave.word_info("Kanner")["type"], "noun (plural)")
+        self.assertEqual(brainwave.word_info("Fotoe maachen")["type"], "phrase")
+
+    def test_card_audio_prefers_real_recording_then_computer_voice(self):
+        urls, tts = brainwave.card_audio("Aarbecht")
+        self.assertEqual((urls, tts), (["/audio/AARBECHT1.m4a"], False))
+        urls, tts = brainwave.card_audio("Kanner")
+        self.assertTrue(tts)
+        self.assertEqual(len(urls), 1)
+        self.assertTrue(urls[0].startswith("/audio/TTS_"))
+
+    def test_audio_url_uses_lod_recordings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            lod_dir = Path(tmp)
+            (lod_dir / "audio").mkdir()
+            (lod_dir / "audio" / "MOIEN1.m4a").write_bytes(b"x")
+            (lod_dir / "lod_vocabulary.csv").write_text(
+                "luxembourgish,audio_file\nMoien,audio/MOIEN1.m4a\nNeen,audio/MISSING.m4a\n",
+                encoding="utf-8",
+            )
+            with mock.patch.object(brainwave, "LOD_DIR", lod_dir), \
+                    mock.patch.object(brainwave, "LOD_AUDIO_DIR", lod_dir / "audio"), \
+                    mock.patch.object(brainwave, "_audio_index", None), \
+                    mock.patch.object(brainwave, "_tts_index", None):
+                self.assertEqual(brainwave.audio_url_for("Moien"), "/audio/MOIEN1.m4a")
+                self.assertEqual(brainwave.audio_url_for(" moien "), "/audio/MOIEN1.m4a")
+                self.assertIsNone(brainwave.audio_url_for("Neen"))
+                self.assertEqual(brainwave.audio_urls_for("Moien"), ["/audio/MOIEN1.m4a"])
+                self.assertEqual(brainwave.audio_urls_for("Moien, moien!"), ["/audio/MOIEN1.m4a"] * 2)
+                self.assertEqual(brainwave.audio_urls_for("Moien Neen"), [])
+
+    def test_schedule_ignores_invalid_exam_date(self):
+        card = fake_card(box=7, mistakes=0, direction=0)
+
+        with mock.patch.dict(os.environ, {brainwave.EXAM_DATE_ENV: "06/01/2027"}), \
+                mock.patch("sys.stderr"):
+            box, _, _, due_at = brainwave.schedule(card, remembered=True)
+
+        self.assertEqual(box, 15)
+        delay = brainwave.parse_time(due_at) - brainwave.now_utc()
+        self.assertGreater(delay, dt.timedelta(days=14))
+
+    def test_schedule_ignores_exam_date_when_disabled_or_past(self):
+        card = fake_card(box=7, mistakes=0, direction=0)
+        for value in ("", "2000-01-01"):
+            with mock.patch.dict(os.environ, {brainwave.EXAM_DATE_ENV: value}):
+                _, _, _, due_at = brainwave.schedule(card, remembered=True)
+            delay = brainwave.parse_time(due_at) - brainwave.now_utc()
+            self.assertGreater(delay, dt.timedelta(days=14))
 
     def test_schedule_remembered_decreases_mistake_count(self):
         card = fake_card(box=7, mistakes=3, direction=0)

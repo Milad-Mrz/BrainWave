@@ -72,6 +72,11 @@ class BrainWaveHandler(BaseHTTPRequestHandler):
                 self.send_json(brainwave.get_preferences(self.database, session["user_id"]))
                 return
 
+            if parsed.path == "/api/grammar/progress":
+                session = self.require_session()
+                self.send_json({"progress": brainwave.grammar_progress(self.database, session["user_id"])})
+                return
+
             if parsed.path == "/api/next":
                 session = self.require_session()
                 query = parse_qs(parsed.query)
@@ -124,6 +129,16 @@ class BrainWaveHandler(BaseHTTPRequestHandler):
                     self.database,
                     session["user_id"],
                     int(payload["id"]),
+                    bool(payload["remembered"]),
+                )
+                self.send_json({"card": card})
+                return
+
+            if parsed.path == "/api/grammar/review":
+                card = brainwave.review_grammar_card(
+                    self.database,
+                    session["user_id"],
+                    str(payload["key"]),
                     bool(payload["remembered"]),
                 )
                 self.send_json({"card": card})
@@ -251,12 +266,19 @@ class BrainWaveHandler(BaseHTTPRequestHandler):
         if path in {"", "/"}:
             path = "/index.html"
 
-        target = (WEB_ROOT / path.lstrip("/")).resolve()
-        if not str(target).startswith(str(WEB_ROOT.resolve())) or not target.is_file():
+        root, relative = WEB_ROOT, path.lstrip("/")
+        if path.startswith("/audio/"):
+            root, relative = brainwave.LOD_AUDIO_DIR, path[len("/audio/"):]
+
+        target = (root / relative).resolve()
+        if not target.is_relative_to(root.resolve()) or not target.is_file():
             self.send_error(HTTPStatus.NOT_FOUND)
             return
 
-        content_type = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+        if target.suffix == ".m4a":
+            content_type = "audio/mp4"
+        else:
+            content_type = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
         body = target.read_bytes()
         self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", content_type)

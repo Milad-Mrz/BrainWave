@@ -9,8 +9,10 @@ import datetime as dt
 import hashlib
 import hmac
 import io
+import json
 import os
 import random
+import re
 import secrets
 import shutil
 import sqlite3
@@ -19,7 +21,44 @@ from pathlib import Path
 
 
 BOX_DAYS = [0, 1, 3, 7, 15, 30, 60, 120]
+
+# A missed card comes back in the same study session.
+RELEARN_DELAY = dt.timedelta(minutes=10)
+
+# From this box on, each correct answer switches the card direction, so every
+# word is practised both ways (Luxembourgish -> English and English ->
+# Luxembourgish). Producing the word is what the speaking test needs.
+REVERSE_FROM_BOX = 1
+
+# Exam date (YYYY-MM-DD). While it is in the future, no card is scheduled after
+# the day before the exam, so every learned card gets a last review in time.
+# Set BRAINWAVE_EXAM_DATE to an empty string to turn this off.
+EXAM_DATE_ENV = "BRAINWAVE_EXAM_DATE"
+DEFAULT_EXAM_DATE = "2027-01-06"
 DEFAULT_DATABASE = Path("brainwave.db")
+
+# Card audio and word information (see __updates/lod_vocabulary).
+# A card plays, in order of preference: the real lod.lu recording of the whole
+# entry; else a computer-voice file made by make_tts_audio.py (tts_audio.csv);
+# else one lod.lu recording per word of a phrase. The browser's own
+# text-to-speech is only the last fallback in the web app.
+LOD_DIR = Path(__file__).resolve().parent / "__updates" / "lod_vocabulary"
+LOD_AUDIO_DIR = LOD_DIR / "audio"
+LOD_RAW_DIR = LOD_DIR / "raw"
+WORD_TYPES_CSV = Path(__file__).resolve().parent / "data" / "word_types.csv"
+_audio_index: dict[str, str] | None = None
+_tts_index: dict[str, str] | None = None
+_word_types: dict[str, dict[str, str]] | None = None
+_lod_entries: dict[str, dict | None] = {}
+
+POS_LABELS = {
+    "SUBST": "noun", "VRB": "verb", "ADJ": "adjective", "ADV": "adverb",
+    "INTERJ": "expression", "PRON": "pronoun", "PREP": "preposition",
+    "CONJ": "conjunction", "PART": "particle", "PRONADV": "adverb",
+    "NP": "name", "NB": "number", "ART": "article",
+}
+GENDER_LABELS = {"M": "m.", "F": "f.", "N": "n.", "MN": "m./n.", "FN": "f./n.", "MF": "m./f."}
+FORMS_LABELS = {"noun": "plural", "verb": "participle"}
 
 UNCATEGORIZED_ID = "00"
 UNCATEGORIZED_NAME = "Uncategorized"
@@ -124,6 +163,21 @@ CREATE TABLE IF NOT EXISTS user_preferences (
     focus_mistakes INTEGER NOT NULL DEFAULT 0,
     random_mode INTEGER NOT NULL DEFAULT 0,
     updated_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- Grammar flash cards have their own Leitner box. The cards themselves live
+-- in web/grammar.js; the server only keeps each user's progress, keyed by a
+-- stable card key that the page builds from the grammar data.
+CREATE TABLE IF NOT EXISTS user_grammar_progress (
+    user_id INTEGER NOT NULL,
+    card_key TEXT NOT NULL,
+    box INTEGER NOT NULL DEFAULT 0,
+    due_at TEXT NOT NULL,
+    mistakes INTEGER NOT NULL DEFAULT 0,
+    direction INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, card_key),
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
@@ -480,6 +534,47 @@ def leitner_step_counts(database: Path, user_id: int) -> list[dict[str, int]]:
     return [{"step": index + 1, "count": counts[index]} for index in range(5)]
 
 
+GRAMMAR_KEY_MAX = 300
+
+
+def grammar_progress(database: Path, user_id: int) -> dict[str, dict[str, object]]:
+    """Every grammar card the user has answered, keyed by card key."""
+    with connect(database) as conn:
+        rows = conn.execute(
+            "SELECT card_key, box, due_at, mistakes FROM user_grammar_progress WHERE user_id = ?",
+            (user_id,),
+        ).fetchall()
+    return {
+        row["card_key"]: {"box": row["box"], "step": step_for_box(row["box"]), "due_at": row["due_at"], "mistakes": row["mistakes"]}
+        for row in rows
+    }
+
+
+def review_grammar_card(database: Path, user_id: int, card_key: str, remembered: bool) -> dict[str, object]:
+    """Move one grammar card in the grammar Leitner box (same rules as words)."""
+    card_key = card_key.strip()
+    if not card_key or len(card_key) > GRAMMAR_KEY_MAX:
+        raise ValueError("invalid grammar card key")
+    with connect(database) as conn:
+        current = conn.execute(
+            "SELECT box, mistakes, direction FROM user_grammar_progress WHERE user_id = ? AND card_key = ?",
+            (user_id, card_key),
+        ).fetchone()
+        state = dict(current) if current else {"box": 0, "mistakes": 0, "direction": 0}
+        box, direction, mistakes, due_at = schedule(state, remembered)
+        conn.execute(
+            """
+            INSERT INTO user_grammar_progress (user_id, card_key, box, due_at, mistakes, direction, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(user_id, card_key) DO UPDATE SET
+                box = excluded.box, due_at = excluded.due_at, mistakes = excluded.mistakes,
+                direction = excluded.direction, updated_at = excluded.updated_at
+            """,
+            (user_id, card_key, box, due_at, mistakes, direction, format_time(now_utc())),
+        )
+    return {"key": card_key, "box": box, "step": step_for_box(box), "due_at": due_at, "mistakes": mistakes}
+
+
 # ---------------------------------------------------------------------------
 # CSV import (shared vocabulary, no user scoping)
 # ---------------------------------------------------------------------------
@@ -742,8 +837,134 @@ def due_cards(
     )
 
 
+def audio_index() -> dict[str, str]:
+    """Map each LOD headword (exact and lower-case) to its audio file name."""
+    global _audio_index
+    if _audio_index is None:
+        index: dict[str, str] = {}
+        # extra_audio.csv is written by fetch_missing_audio.py for study words
+        # that the main export did not include.
+        for csv_path in (LOD_DIR / "lod_vocabulary.csv", LOD_DIR / "extra_audio.csv"):
+            if not csv_path.is_file():
+                continue
+            with csv_path.open(encoding="utf-8", newline="") as handle:
+                for row in csv.DictReader(handle):
+                    word = (row.get("luxembourgish") or "").strip()
+                    name = Path(row.get("audio_file") or "").name
+                    if not word or not name or not (LOD_AUDIO_DIR / name).is_file():
+                        continue
+                    index.setdefault(word, name)
+                    index.setdefault(word.lower(), name)
+        _audio_index = index
+    return _audio_index
+
+
+def audio_url_for(word: str) -> str | None:
+    index = audio_index()
+    word = word.strip()
+    name = index.get(word) or index.get(word.lower())
+    return f"/audio/{name}" if name else None
+
+
+def phrase_words(text: str) -> list[str]:
+    """Split a phrase into words: 'Wéi geet et?' -> ['Wéi', 'geet', 'et']."""
+    # Split on spaces and "/" only, so abbreviations like "W.e.g." stay whole.
+    words = (part.strip("?!.,;:") for part in re.split(r"[\s/]+", text))
+    return [word for word in words if word]
+
+
+def tts_index() -> dict[str, str]:
+    """Map card text to its computer-voice file name (tts_audio.csv)."""
+    global _tts_index
+    if _tts_index is None:
+        index: dict[str, str] = {}
+        csv_path = LOD_DIR / "tts_audio.csv"
+        if csv_path.is_file():
+            with csv_path.open(encoding="utf-8", newline="") as handle:
+                for row in csv.DictReader(handle):
+                    text = (row.get("luxembourgish") or "").strip()
+                    name = Path(row.get("audio_file") or "").name
+                    if text and name and (LOD_AUDIO_DIR / name).is_file():
+                        index[text] = name
+        _tts_index = index
+    return _tts_index
+
+
+def card_audio(text: str) -> tuple[list[str], bool]:
+    """Audio URLs for a card, and whether they are computer voice."""
+    whole = audio_url_for(text)
+    if whole:
+        return [whole], False
+    tts = tts_index().get(text.strip())
+    if tts:
+        return [f"/audio/{tts}"], True
+    words = phrase_words(text)
+    if len(words) < 2:
+        return [], False
+    urls = [audio_url_for(word) for word in words]
+    return (urls, False) if all(urls) else ([], False)
+
+
+def audio_urls_for(text: str) -> list[str]:
+    return card_audio(text)[0]
+
+
+def lod_entry_for(text: str) -> dict | None:
+    """The lod.lu entry whose recording the card plays, if any."""
+    url = audio_url_for(text)
+    if not url:
+        return None
+    article_id = url.rsplit("/", 1)[-1].removesuffix(".m4a")
+    if article_id not in _lod_entries:
+        raw_path = LOD_RAW_DIR / f"{article_id}.json"
+        try:
+            _lod_entries[article_id] = json.loads(raw_path.read_text(encoding="utf-8")).get("entry")
+        except (OSError, ValueError):
+            _lod_entries[article_id] = None
+    return _lod_entries[article_id]
+
+
+def word_types() -> dict[str, dict[str, str]]:
+    """Hand-checked types for words lod.lu does not list in that form."""
+    global _word_types
+    if _word_types is None:
+        types: dict[str, dict[str, str]] = {}
+        if WORD_TYPES_CSV.is_file():
+            with WORD_TYPES_CSV.open(encoding="utf-8", newline="") as handle:
+                for row in csv.DictReader(handle):
+                    if row.get("luxembourgish"):
+                        types[row["luxembourgish"].strip()] = row
+        _word_types = types
+    return _word_types
+
+
+def word_info(text: str) -> dict[str, object]:
+    """Type, gender and the extra forms spoken in the lod.lu recording."""
+    info: dict[str, object] = {"type": "", "gender": "", "forms": [], "forms_label": "", "type_note": ""}
+    manual = word_types().get(text.strip())
+    if manual:
+        info.update(type=manual.get("type", ""), gender=manual.get("gender", ""), type_note=manual.get("note", ""))
+        return info
+    entry = lod_entry_for(text)
+    if entry:
+        structures = entry.get("microStructures") or [{}]
+        label = structures[0].get("partOfSpeechLabel") or entry.get("partOfSpeech") or ""
+        pos, _, gender = label.partition("+")
+        info["type"] = POS_LABELS.get(pos, pos.lower())
+        info["gender"] = GENDER_LABELS.get(gender, "") if info["type"] == "noun" else ""
+        spoken = [form.strip() for form in (entry.get("audioString") or "").split(",") if form.strip()]
+        head = text.strip().lower()
+        info["forms"] = [form for form in spoken if form.lower() != head and form.lower() != (entry.get("lemma") or "").lower()]
+        info["forms_label"] = FORMS_LABELS.get(info["type"], "also")
+        return info
+    if len(phrase_words(text)) > 1:
+        info["type"] = "phrase"
+    return info
+
+
 def row_to_card(card: sqlite3.Row) -> dict[str, object]:
     front, back = card_front_back(card)
+    audio_urls, audio_tts = card_audio(card["luxembourgish"])
     return {
         "id": card["id"],
         "category": card["category"],
@@ -752,6 +973,9 @@ def row_to_card(card: sqlite3.Row) -> dict[str, object]:
         "pronunciation": card["pronunciation"],
         "example": card["example"],
         "note": card["note"],
+        "audio_urls": audio_urls,
+        "audio_tts": audio_tts,
+        "word": word_info(card["luxembourgish"]),
         "box": card["box"],
         "step": step_for_box(int(card["box"])),
         "due_at": card["due_at"],
@@ -889,6 +1113,19 @@ def overall_stats(database: Path, user_id: int) -> dict[str, object]:
         return dict(row)
 
 
+def exam_review_deadline() -> dt.datetime | None:
+    value = os.environ.get(EXAM_DATE_ENV, DEFAULT_EXAM_DATE).strip()
+    if not value:
+        return None
+    try:
+        exam_day = dt.datetime.strptime(value, "%Y-%m-%d").replace(tzinfo=dt.timezone.utc)
+    except ValueError:
+        print(f"warning: {EXAM_DATE_ENV}={value!r} is not YYYY-MM-DD; exam date ignored", file=sys.stderr)
+        return None
+    # Last review slot: 06:00 UTC on the day before the exam.
+    return exam_day - dt.timedelta(days=1) + dt.timedelta(hours=6)
+
+
 def schedule(card: sqlite3.Row | dict[str, object], remembered: bool) -> tuple[int, int, int, str]:
     current_box = int(card["box"])
     direction = int(card["direction"])
@@ -896,18 +1133,18 @@ def schedule(card: sqlite3.Row | dict[str, object], remembered: bool) -> tuple[i
     current_time = now_utc()
 
     if not remembered:
-        return 0, direction, mistakes + 1, format_time(current_time + dt.timedelta(hours=6))
+        return 0, direction, mistakes + 1, format_time(current_time + RELEARN_DELAY)
 
     next_box = next_box_after(current_box)
-    if next_box == 120 and current_box == 120:
+    if current_box >= REVERSE_FROM_BOX:
         direction = 1 - direction
 
-    return (
-        next_box,
-        direction,
-        max(0, mistakes - 1),
-        format_time(current_time + dt.timedelta(days=next_box or 1)),
-    )
+    due_at = current_time + dt.timedelta(days=next_box or 1)
+    deadline = exam_review_deadline()
+    if deadline is not None and current_time < deadline < due_at:
+        due_at = deadline
+
+    return next_box, direction, max(0, mistakes - 1), format_time(due_at)
 
 
 def next_box_after(current_box: int) -> int:

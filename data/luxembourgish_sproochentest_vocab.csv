@@ -26,7 +26,7 @@ Languages,04,Aussprooch,pronunciation,,,Sproochentest topic 04; extracted-source
 Holidays & Travel,09;13,Auto,car,,,Sproochentest topic 09; extracted-source matches: 79
 Introduction & Personal Background,01,Awunner,resident,,,Sproochentest topic 01; extracted-source matches: 0
 Hobbies & Leisure,07,baken,to bake,,,Sproochentest topic 07; extracted-source matches: 0
-Housing & Living Conditions,03,Balkon,balcony,,,Sproochentest topic 03; extracted-source matches: 2
+Housing & Living Conditions,03,Balcon,balcony,,,Sproochentest topic 03; extracted-source matches: 2
 Sports & Fitness,08,Ball,ball,,,Sproochentest topic 08; extracted-source matches: 56
 Eating & Drinking,11,Banann,banana,,,Sproochentest topic 11; extracted-source matches: 2
 Sports & Fitness,08,Basketball,basketball,,,Sproochentest topic 08; extracted-source matches: 1
@@ -39,7 +39,7 @@ Work & Profession,05,beschäftegt,busy,,,Sproochentest topic 05; extracted-sourc
 Family & Friends,02,besichen,to visit,,,Sproochentest topic 02; extracted-source matches: 7
 Healthy Living & Health,14,besser,better,,,Sproochentest topic 14; extracted-source matches: 45
 Eating & Drinking,11,bestellen,to order,,,Sproochentest topic 11; extracted-source matches: 14
-Studies & Education,06,bestoe,to pass,,,Sproochentest topic 06; extracted-source matches: 0
+Studies & Education,06,bestoen,to pass,,,Sproochentest topic 06; extracted-source matches: 0
 Introduction & Personal Background,01,bestuet,married,,,Sproochentest topic 01; extracted-source matches: 7
 Housing & Living Conditions,03,Bett,bed,,,Sproochentest topic 03; extracted-source matches: 27
 Work & Profession,05,bewerben,to apply,,,Sproochentest topic 05; extracted-source matches: 0
@@ -62,13 +62,13 @@ Eating & Drinking,11,Botter,butter,,,Sproochentest topic 11; extracted-source ma
 Household Chores,10,Botz,cleaning,,,Sproochentest topic 10; extracted-source matches: 18
 Household Chores,10,botzen,to clean,,,Sproochentest topic 10; extracted-source matches: 7
 Shopping & Commerce,12,Box,trousers,,,Sproochentest topic 12; extracted-source matches: 63
-Hobbies & Leisure,07,Brietspill,board game,,,Sproochentest topic 07; extracted-source matches: 0
+Hobbies & Leisure,07,Gesellschaftsspill,board game,,,Sproochentest topic 07; extracted-source matches: 0
 Eating & Drinking,11,Brout,bread,,,Sproochentest topic 11; extracted-source matches: 1
 Family & Friends,02,Brudder,brother,,,Sproochentest topic 02; extracted-source matches: 5
 Transport & Mobility,13,Bréck,bridge,,,Sproochentest topic 13; extracted-source matches: 4
 Languages,04,Buch,book,,,Sproochentest topic 04; extracted-source matches: 56
-Languages,04,buchstabéieren,to spell,,,Sproochentest topic 04; extracted-source matches: 0
-Holidays & Travel,09,buchéieren,to book,,,Sproochentest topic 09; extracted-source matches: 0
+Languages,04,buschtawéieren,to spell,,,Sproochentest topic 04; extracted-source matches: 0
+Holidays & Travel,09,buchen,to book,,,Sproochentest topic 09; extracted-source matches: 0
 Housing & Living Conditions,03,Buedem,floor,,,Sproochentest topic 03; extracted-source matches: 3
 Housing & Living Conditions,03;10,Buedzëmmer,bathroom,,,Sproochentest topic 03; extracted-source matches: 18
 Holidays & Travel,09;13,Bus,bus,,,Sproochentest topic 09; extracted-source matches: 124
@@ -85,7 +85,7 @@ Work & Profession,05,Chauffeur,driver,,,Sproochentest topic 05; extracted-source
 Work & Profession,05,Chef,boss,,,Sproochentest topic 05; extracted-source matches: 21
 Work & Profession,05,Cheffin,female boss,,,Sproochentest topic 05; extracted-source matches: 0
 Work & Profession,05,Client,customer,,,Sproochentest topic 05; extracted-source matches: 52
-Work & Profession,05,Clientin,female customer,,,Sproochentest topic 05; extracted-source matches: 0
+Work & Profession,05,Cliente,female customer,,,Sproochentest topic 05; extracted-source matches: 0
 Work & Profession,05,Coiffer,hairdresser,,,Sproochentest topic 05; extracted-source matches: 8
 Studies & Education,06;15,Computer,computer,,,Sproochentest topic 06; extracted-source matches: 42
 Hobbies & Leisure,07,Concert,concert,,,Sproochentest topic 07; extracted-source matches: 37
@@ -125,7 +125,7 @@ Introduction & Personal Background,01,Ech heeschen,I am called,,,Sproochentest t
 Introduction & Personal Background,01,ech hunn,I have,,,Sproochentest topic 01; extracted-source matches: 95
 Introduction & Personal Background,01,ech kommen aus,I come from,,,Sproochentest topic 01; extracted-source matches: 9
 Introduction & Personal Background,01,ech sinn,I am,,,Sproochentest topic 01; extracted-source matches: 110
-Introduction & Personal Background,01,ech sinn gebuer,I was born,,,Sproochentest topic 01; extracted-source matches: 0
+Introduction & Personal Background,01,ech si gebuer,I was born,,,Sproochentest topic 01; extracted-source matches: 0
 Introduction & Personal Background,01,ech wunnen,I live,,,Sproochentest topic 01; extracted-source matches: 22
 Eating & Drinking,11,Ee,egg,,,Sproochentest topic 11; extracted-source matches: 2192
 Household Chores,10,Eemer,bucket,,,Sproochentest topic 10; extracted-source matches: 0
@@ -252,7 +252,7 @@ Languages,04,Heft,notebook,,,Sproochentest topic 04; extracted-source matches: 1
 Hobbies & Leisure,07,heiansdo,sometimes,,,Sproochentest topic 07; extracted-source matches: 48
 Housing & Living Conditions,03,hell,bright,,,Sproochentest topic 03; extracted-source matches: 39
 Shopping & Commerce,12,Hiem,shirt,,,Sproochentest topic 12; extracted-source matches: 34
-Hobbies & Leisure,07,Hobbien,hobbies,,,Sproochentest topic 07; extracted-source matches: 0
+Hobbies & Leisure,07,Hobbyen,hobbies,,,Sproochentest topic 07; extracted-source matches: 0
 Hobbies & Leisure,07,Hobby,hobby,,,Sproochentest topic 07; extracted-source matches: 17
 Family & Friends,02,Hochzäit,wedding,,,Sproochentest topic 02; extracted-source matches: 14
 Eating & Drinking,11,hongereg,hungry,,,Sproochentest topic 11; extracted-source matches: 0
@@ -271,7 +271,7 @@ Holidays & Travel,09,Informatioun,information,,,Sproochentest topic 09; extracte
 Work & Profession,05,Ingenieur,engineer,,,Sproochentest topic 05; extracted-source matches: 7
 Languages,04,interessant,interesting,,,Sproochentest topic 04; extracted-source matches: 22
 "Media, Technology & Reading",15,Internet,internet,,,Sproochentest topic 15; extracted-source matches: 30
-Languages,04,Italienesch,Italian,,,Sproochentest topic 04; extracted-source matches: 3
+Languages,04,Italieenesch,Italian,,,Sproochentest topic 04; extracted-source matches: 3
 Languages,04,iwwersetzen,to translate,,,Sproochentest topic 04; extracted-source matches: 0
 Shopping & Commerce,12,Jackett,jacket,,,Sproochentest topic 12; extracted-source matches: 17
 Introduction & Personal Background,01,Jo,yes,,,Sproochentest topic 01; extracted-source matches: 541
@@ -307,8 +307,8 @@ Shopping & Commerce,12,Kleederbuttek,clothes shop,,,Sproochentest topic 12; extr
 Family & Friends,02,kleng,small,,,Sproochentest topic 02; extracted-source matches: 52
 Healthy Living & Health,14,Klinik,clinic,,,Sproochentest topic 14; extracted-source matches: 0
 Languages,04,kloer,clearly,,,Sproochentest topic 04; extracted-source matches: 4
-Family & Friends,02,Kolleg,colleague,,,Sproochentest topic 02; extracted-source matches: 16
-Family & Friends,02,Kollegin,female colleague,,,Sproochentest topic 02; extracted-source matches: 1
+Family & Friends,02,Kolleeg,colleague,,,Sproochentest topic 02; extracted-source matches: 16
+Family & Friends,02,Kolleegin,female colleague,,,Sproochentest topic 02; extracted-source matches: 1
 Transport & Mobility,13,kommen,to come,,,Sproochentest topic 13; extracted-source matches: 128
 Work & Profession,05,Kontrakt,contract,,,Sproochentest topic 05; extracted-source matches: 0
 Studies & Education,06,kontrolléieren,to check,,,Sproochentest topic 06; extracted-source matches: 2
@@ -317,22 +317,22 @@ Transport & Mobility,13,Kräizung,crossing,,,Sproochentest topic 13; extracted-s
 "Media, Technology & Reading",15,kréien,to receive,,,Sproochentest topic 15; extracted-source matches: 21
 Eating & Drinking,11,Kuch,cake,,,Sproochentest topic 11; extracted-source matches: 8
 Holidays & Travel,09,kucken,to look,,,Sproochentest topic 09; extracted-source matches: 42
-Languages,04,Kursteilnehmer,course participant,,,Sproochentest topic 04; extracted-source matches: 0
+Languages,04,Participant,course participant,,,Sproochentest topic 04; extracted-source matches: 0
 Work & Profession,05,Kächin,female cook,,,Sproochentest topic 05; extracted-source matches: 2
 Eating & Drinking,11,Kéis,cheese,,,Sproochentest topic 11; extracted-source matches: 2
 Sports & Fitness,08,Lafen,running,,,Sproochentest topic 08; extracted-source matches: 6
 Introduction & Personal Background,01;09,Land,country,,,Sproochentest topic 01; extracted-source matches: 75
-Languages,04,langsam,slowly,,,Sproochentest topic 04; extracted-source matches: 7
-Household Chores,10,Lapp,cloth,,,Sproochentest topic 10; extracted-source matches: 18
+Languages,04,lues,slowly,,,Sproochentest topic 04; extracted-source matches: 7
+Household Chores,10,Lomp,cloth,,,Sproochentest topic 10; extracted-source matches: 18
 "Media, Technology & Reading",15,Laptop,laptop,,,Sproochentest topic 15; extracted-source matches: 10
 Languages,04,lauschteren,to listen,,,Sproochentest topic 04; extracted-source matches: 11
 Eating & Drinking,11,lecker,tasty,,,Sproochentest topic 11; extracted-source matches: 2
-Introduction & Personal Background,01,ledig,single,,,Sproochentest topic 01; extracted-source matches: 3
+Introduction & Personal Background,01,celibataire,single,,,Sproochentest topic 01; extracted-source matches: 3
 Introduction & Personal Background,01,Leit,people,,,Sproochentest topic 01; extracted-source matches: 92
 Studies & Education,06,Lektioun,lesson,,,Sproochentest topic 06; extracted-source matches: 0
 Languages,04;06;15,liesen,to read,,,Sproochentest topic 04; extracted-source matches: 28
 Housing & Living Conditions,03,Lift,elevator,,,Sproochentest topic 03; extracted-source matches: 15
-Housing & Living Conditions,03,loune,to rent,,,Sproochentest topic 03; extracted-source matches: 12
+Housing & Living Conditions,03,lounen,to rent,,,Sproochentest topic 03; extracted-source matches: 12
 Housing & Living Conditions,03,Loyer,rent,,,Sproochentest topic 03; extracted-source matches: 3
 Languages,04,lues,quietly,,,Sproochentest topic 04; extracted-source matches: 16
 Housing & Living Conditions,03,Luucht,lamp,,,Sproochentest topic 03; extracted-source matches: 9
@@ -347,7 +347,7 @@ Introduction & Personal Background,01,Lëtzebuergerin,Luxembourgish woman,,,Spro
 Languages,04,Lëtzebuergesch,Luxembourgish,,,Sproochentest topic 04; extracted-source matches: 23
 Household Chores,10,maachen,to do,,,Sproochentest topic 10; extracted-source matches: 165
 Shopping & Commerce,12,Maart,market,,,Sproochentest topic 12; extracted-source matches: 31
-"Media, Technology & Reading",15,Magazin,magazine,,,Sproochentest topic 15; extracted-source matches: 4
+"Media, Technology & Reading",15,Zäitschrëft,magazine,,,Sproochentest topic 15; extracted-source matches: 4
 Work & Profession,05,mailen,to email,,,Sproochentest topic 05; extracted-source matches: 3
 Family & Friends,02,Mamm,mother,,,Sproochentest topic 02; extracted-source matches: 6
 Languages,04,Mammesprooch,mother tongue,,,Sproochentest topic 04; extracted-source matches: 3
@@ -404,7 +404,6 @@ Studies & Education,06,nëtzlech,useful,,,Sproochentest topic 06; extracted-sour
 "Media, Technology & Reading",15,offline,offline,,,Sproochentest topic 15; extracted-source matches: 4
 Household Chores,10,ofwäschen,to wash dishes,,,Sproochentest topic 10; extracted-source matches: 0
 "Media, Technology & Reading",15,online,online,,,Sproochentest topic 15; extracted-source matches: 23
-Work & Profession,05,ophale,to stop,,,Sproochentest topic 05; extracted-source matches: 4
 Healthy Living & Health,14,ophalen,to stop,,,Sproochentest topic 14; extracted-source matches: 4
 Shopping & Commerce,12,opmaachen,to open,,,Sproochentest topic 12; extracted-source matches: 9
 Household Chores,10,opraumen,to tidy up,,,Sproochentest topic 10; extracted-source matches: 0
@@ -588,11 +587,11 @@ Holidays & Travel,09,vergiessen,to forget,,,Sproochentest topic 09; extracted-so
 Housing & Living Conditions,03;12,verkafen,to sell,,,Sproochentest topic 03; extracted-source matches: 3
 Work & Profession,05,Verkeefer,salesperson,,,Sproochentest topic 05; extracted-source matches: 12
 Work & Profession,05,Verkeeferin,female salesperson,,,Sproochentest topic 05; extracted-source matches: 0
-Sports & Fitness,08,verlieren,to lose,,,Sproochentest topic 08; extracted-source matches: 1
+Sports & Fitness,08,verléieren,to lose,,,Sproochentest topic 08; extracted-source matches: 1
 Holidays & Travel,09,verluer,lost,,,Sproochentest topic 09; extracted-source matches: 5
 Transport & Mobility,13,Verspéidung,delay,,,Sproochentest topic 13; extracted-source matches: 4
 Languages,04,verstoen,to understand,,,Sproochentest topic 04; extracted-source matches: 5
-Introduction & Personal Background,01,verwittwet,widowed,,,Sproochentest topic 01; extracted-source matches: 0
+Introduction & Personal Background,01,Wittmann / Wittfra,widower / widow,,,Sproochentest topic 01; extracted-source matches: 0
 "Media, Technology & Reading",15,Video,video,,,Sproochentest topic 15; extracted-source matches: 6
 Introduction & Personal Background,01,Virnumm,first name,,,Sproochentest topic 01; extracted-source matches: 1
 Introduction & Personal Background,01,vläicht,maybe,,,Sproochentest topic 01; extracted-source matches: 17
@@ -603,7 +602,7 @@ Introduction & Personal Background,01,W.e.g.,please,,,Sproochentest topic 01; ex
 Transport & Mobility,13,waarden,to wait,,,Sproochentest topic 13; extracted-source matches: 3
 Holidays & Travel,09,waarm,warm,,,Sproochentest topic 09; extracted-source matches: 29
 Eating & Drinking,11;14,Waasser,water,,,Sproochentest topic 11; extracted-source matches: 6
-Sports & Fitness,08,Wandere,hiking,,,Sproochentest topic 08; extracted-source matches: 0
+Sports & Fitness,08,Wanderen,hiking,,,Sproochentest topic 08; extracted-source matches: 0
 "Media, Technology & Reading",15,Websäit,website,,,Sproochentest topic 15; extracted-source matches: 0
 Transport & Mobility,13,Wee,way,,,Sproochentest topic 13; extracted-source matches: 223
 Holidays & Travel,09,Weekend,weekend,,,Sproochentest topic 09; extracted-source matches: 18
@@ -634,7 +633,7 @@ Family & Friends,02,zesummen,together,,,Sproochentest topic 02; extracted-source
 Eating & Drinking,11,Zocker,sugar,,,Sproochentest topic 11; extracted-source matches: 8
 Eating & Drinking,11,Zopp,soup,,,Sproochentest topic 11; extracted-source matches: 1
 Shopping & Commerce,12,zoumaachen,to close,,,Sproochentest topic 12; extracted-source matches: 3
-Transport & Mobility,13,zréck,back,,,Sproochentest topic 13; extracted-source matches: 4
+Transport & Mobility,13,zeréck,back,,,Sproochentest topic 13; extracted-source matches: 4
 Introduction & Personal Background,01,zu Lëtzebuerg,in Luxembourg,,,Sproochentest topic 01; extracted-source matches: 34
 Holidays & Travel,09;13,Zuch,train,,,Sproochentest topic 09; extracted-source matches: 35
 Sports & Fitness,08,zweemol d'Woch,twice a week,,,Sproochentest topic 08; extracted-source matches: 4

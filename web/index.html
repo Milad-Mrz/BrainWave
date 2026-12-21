@@ -32,39 +32,70 @@
           <h1>Luxembourgish review</h1>
         </div>
 
-        <section class="panel">
-          <label for="category">Exam topic</label>
-          <select id="category">
-            <option value="">All Categories</option>
-          </select>
+        <nav class="modeTabs" aria-label="Study mode">
+          <button id="modeWords" class="modeTab active" type="button">Words</button>
+          <button id="modeGrammar" class="modeTab" type="button">Grammar</button>
+        </nav>
 
-          <label class="check">
-            <input id="mistakes" type="checkbox">
-            Focus mistakes
-          </label>
+        <div id="wordsSidebar" class="sidebarGroup">
+          <section class="panel">
+            <label for="category">Exam topic</label>
+            <select id="category">
+              <option value="">All Categories</option>
+            </select>
 
-          <label class="check">
-            <input id="randomMode" type="checkbox">
-            Random in topic
-          </label>
+            <label class="check">
+              <input id="mistakes" type="checkbox">
+              Focus mistakes
+            </label>
 
-          <p id="categoryProgress" class="muted"></p>
-        </section>
+            <label class="check">
+              <input id="randomMode" type="checkbox">
+              Random in topic
+            </label>
 
-        <section class="panel stats">
-          <div class="stat">
-            <span>Total</span>
-            <strong id="totalCards">0</strong>
-          </div>
-          <div class="stat">
-            <span>Due</span>
-            <strong id="dueCards">0</strong>
-          </div>
-          <div class="stat">
-            <span>Difficult</span>
-            <strong id="hardCards">0</strong>
-          </div>
-        </section>
+            <p id="categoryProgress" class="muted"></p>
+          </section>
+
+          <section class="panel stats">
+            <div class="stat">
+              <span>Total</span>
+              <strong id="totalCards">0</strong>
+            </div>
+            <div class="stat">
+              <span>Due</span>
+              <strong id="dueCards">0</strong>
+            </div>
+            <div class="stat">
+              <span>Difficult</span>
+              <strong id="hardCards">0</strong>
+            </div>
+          </section>
+        </div>
+
+        <div id="grammarSidebar" class="sidebarGroup hidden">
+          <nav class="subTabs" aria-label="Grammar mode">
+            <button id="grammarReadTab" class="subTab active" type="button">Read</button>
+            <button id="grammarCardsTab" class="subTab" type="button">Flash cards</button>
+          </nav>
+          <section id="grammarCardsPanel" class="panel hidden">
+            <label for="grammarSection">Section</label>
+            <select id="grammarSection">
+              <option value="">All sections</option>
+            </select>
+            <label class="check">
+              <input id="grammarMustOnly" type="checkbox">
+              Only "Must" sections
+            </label>
+            <div class="stats">
+              <div class="stat"><span>Cards</span><strong id="gTotalCards">0</strong></div>
+              <div class="stat"><span>Due</span><strong id="gDueCards">0</strong></div>
+              <div class="stat"><span>New</span><strong id="gNewCards">0</strong></div>
+            </div>
+          </section>
+          <p id="grammarProgress" class="muted"></p>
+          <nav id="grammarToc" class="grammarToc" aria-label="Grammar sections"></nav>
+        </div>
       </aside>
 
       <section class="study">
@@ -74,39 +105,87 @@
             <div id="streak" class="streak">0 remembered in a row</div>
           </div>
 
-          <div id="leitner" class="leitner" aria-label="Learning progress by step"></div>
-
-          <button id="menuBtn" class="iconBtn menuBtn" type="button" aria-haspopup="true" aria-expanded="false">
-            &#9776; Menu
-          </button>
+          <div class="topbarRight">
+            <button id="menuBtn" class="iconBtn menuBtn" type="button" aria-haspopup="true" aria-expanded="false" title="Menu">&#9776;</button>
+            <div id="leitner" class="leitner" aria-label="Learning progress by step"></div>
+            <div id="grammarLeitner" class="leitner grammarLeitner hidden" aria-label="Grammar card progress by step"></div>
+          </div>
         </div>
 
-        <div class="bookFrame">
-          <div class="bookHinge bookHingeTop"></div>
-          <div class="bookHinge bookHingeBottom"></div>
+        <div id="wordsView" class="bookFrame">
+          <span class="brass corner cornerTL"></span>
+          <span class="brass corner cornerTR"></span>
+          <span class="brass corner cornerBL"></span>
+          <span class="brass corner cornerBR"></span>
+          <span class="brass hinge hingeLeft"></span>
+          <span class="brass hinge hingeRight"></span>
+
           <article id="card" class="book">
-            <div class="page pageLeft">
-              <div class="pageContent">
+            <div class="page pageLeft"></div>
+            <div class="page pageRight"></div>
+            <div class="cardFace">
+              <div class="faceTop">
                 <div id="front" class="front">Loading…</div>
                 <div id="pronunciation" class="pronunciation"></div>
+                <div id="wordInfo" class="wordInfo"></div>
               </div>
-            </div>
-            <div class="pageGutter"></div>
-            <div class="page pageRight">
-              <div class="pageContent">
+              <div class="rule" aria-hidden="true"><span class="ruleGem"></span></div>
+              <div class="faceBottom">
                 <div id="answer" class="answer hidden"></div>
+                <div id="answerInfo" class="wordInfo hidden"></div>
                 <div id="details" class="details"></div>
               </div>
             </div>
           </article>
+
+          <div class="actions">
+            <button id="speakBtn" class="audioBtn" type="button" title="Pronounce (a)"><span aria-hidden="true">&#128266;</span> Audio</button>
+            <div class="primaryActions">
+              <button id="revealBtn" class="primary">Reveal</button>
+              <button id="missBtn" class="danger hidden">Missed</button>
+              <button id="knowBtn" class="success hidden">Remembered</button>
+            </div>
+          </div>
         </div>
 
-        <div class="actions">
-          <button id="speakBtn" class="iconBtn audioBtn" type="button" title="Pronounce (a)">&#128266; Audio</button>
-          <div class="primaryActions">
-            <button id="revealBtn" class="primary">Reveal</button>
-            <button id="missBtn" class="danger hidden">Missed</button>
-            <button id="knowBtn" class="success hidden">Remembered</button>
+        <div id="grammarView" class="bookFrame grammarFrame hidden">
+          <span class="brass corner cornerTL"></span>
+          <span class="brass corner cornerTR"></span>
+          <span class="brass corner cornerBL"></span>
+          <span class="brass corner cornerBR"></span>
+          <span class="brass hinge hingeLeft"></span>
+          <span class="brass hinge hingeRight"></span>
+          <article id="grammarBody" class="grammarPage" tabindex="0"></article>
+        </div>
+        <div id="grammarCardsView" class="bookFrame hidden">
+          <span class="brass corner cornerTL"></span>
+          <span class="brass corner cornerTR"></span>
+          <span class="brass corner cornerBL"></span>
+          <span class="brass corner cornerBR"></span>
+          <span class="brass hinge hingeLeft"></span>
+          <span class="brass hinge hingeRight"></span>
+          <article class="book">
+            <div class="page pageLeft"></div>
+            <div class="page pageRight"></div>
+            <div class="cardFace">
+              <div class="faceTop">
+                <div id="gCardKind" class="gCardKind"></div>
+                <div id="gCardFront" class="front gCardText"></div>
+              </div>
+              <div class="rule" aria-hidden="true"><span class="ruleGem"></span></div>
+              <div class="faceBottom">
+                <div id="gCardBack" class="answer gCardText hidden"></div>
+                <div id="gCardHint" class="details hidden"></div>
+              </div>
+            </div>
+          </article>
+          <div class="actions">
+            <button id="gSpeakBtn" class="audioBtn" type="button" title="Pronounce (a)"><span aria-hidden="true">&#128266;</span> Audio</button>
+            <div class="primaryActions">
+              <button id="gRevealBtn" class="primary">Reveal</button>
+              <button id="gMissBtn" class="danger hidden">Missed</button>
+              <button id="gKnowBtn" class="success hidden">Remembered</button>
+            </div>
           </div>
         </div>
       </section>
@@ -166,6 +245,9 @@
       <p id="importStatus" class="muted"></p>
     </div>
 
+    <script src="/grammar.js"></script>
+    <script src="/grammar_cards.js"></script>
+    <script src="/grammar_audio.js"></script>
     <script src="/app.js"></script>
   </body>
 </html>

@@ -46,6 +46,24 @@ class BrainWaveWebAppTests(unittest.TestCase):
         self.assertEqual(status, 200, body)
         return cookie, body["csrf_token"]
 
+    def get_raw(self, path):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port)
+        conn.request("GET", path)
+        response = conn.getresponse()
+        raw = response.read()
+        conn.close()
+        return response.status, response.getheader("Content-Type"), raw
+
+    def test_grammar_page_data_is_served(self):
+        status, content_type, raw = self.get_raw("/grammar.js")
+        self.assertEqual(status, 200)
+        self.assertIn("javascript", content_type)
+        self.assertIn(b"window.GRAMMAR", raw)
+
+    def test_audio_route_does_not_leave_the_audio_folder(self):
+        status, _, _ = self.get_raw("/audio/../../brainwave.py")
+        self.assertEqual(status, 404)
+
     def test_protected_routes_require_a_session(self):
         for path in ("/api/stats", "/api/next", "/api/leitner", "/api/preferences"):
             status, body, _ = self.request("GET", path)
@@ -111,6 +129,44 @@ class BrainWaveWebAppTests(unittest.TestCase):
             "POST", "/api/import", {"content": huge_content, "category": "Basics"}, cookie=cookie, csrf=csrf
         )
         self.assertEqual(status, 413)
+
+    def test_grammar_cards_have_their_own_per_user_leitner_box(self):
+        cookie_a, csrf_a = self.register("grammar_alice")
+        cookie_b, _ = self.register("grammar_bob")
+        key = "present|form|sinn (be) · du"
+
+        status, body, _ = self.request("POST", "/api/grammar/review", {"key": key, "remembered": True})
+        self.assertEqual(status, 401)
+        status, body, _ = self.request("POST", "/api/grammar/review", {"key": key, "remembered": True}, cookie=cookie_a)
+        self.assertEqual(status, 403)
+
+        status, body, _ = self.request(
+            "POST", "/api/grammar/review", {"key": key, "remembered": True}, cookie=cookie_a, csrf=csrf_a
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual((body["card"]["box"], body["card"]["step"]), (1, 2))
+        status, body, _ = self.request(
+            "POST", "/api/grammar/review", {"key": key, "remembered": False}, cookie=cookie_a, csrf=csrf_a
+        )
+        self.assertEqual((body["card"]["box"], body["card"]["mistakes"]), (0, 1))
+
+        status, body, _ = self.request("GET", "/api/grammar/progress", cookie=cookie_a)
+        self.assertEqual(status, 200)
+        self.assertEqual(body["progress"][key]["step"], 1)
+        status, body, _ = self.request("GET", "/api/grammar/progress", cookie=cookie_b)
+        self.assertEqual(body["progress"], {})
+
+        # Grammar answers never touch the word Leitner box.
+        status, body, _ = self.request("GET", "/api/leitner", cookie=cookie_a)
+        self.assertEqual(sum(step["count"] for step in body["steps"][1:]), 0)
+
+    def test_grammar_review_rejects_a_bad_key(self):
+        cookie, csrf = self.register("grammar_badkey")
+        for key in ["", "x" * 301]:
+            status, _, _ = self.request(
+                "POST", "/api/grammar/review", {"key": key, "remembered": True}, cookie=cookie, csrf=csrf
+            )
+            self.assertEqual(status, 400)
 
     def test_two_users_have_independent_review_state_for_the_same_card(self):
         cookie_a, csrf_a = self.register("isolation_alice")

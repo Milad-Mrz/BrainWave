@@ -8,6 +8,19 @@ const state = {
   categories: [],
   preferences: null,
   audioUnlocked: false,
+  busy: false,
+  retryTimer: null,
+  audio: null,
+  mode: "words",
+  grammarRendered: false,
+  grammarSub: "read",
+  gCards: null,
+  gProgress: {},
+  gCard: null,
+  gRevealed: false,
+  gBusy: false,
+  gStreak: 0,
+  gRetryTimer: null,
 };
 
 const els = {
@@ -38,6 +51,8 @@ const els = {
   pronunciation: document.querySelector("#pronunciation"),
   answer: document.querySelector("#answer"),
   details: document.querySelector("#details"),
+  wordInfo: document.querySelector("#wordInfo"),
+  answerInfo: document.querySelector("#answerInfo"),
   revealBtn: document.querySelector("#revealBtn"),
   missBtn: document.querySelector("#missBtn"),
   knowBtn: document.querySelector("#knowBtn"),
@@ -61,6 +76,34 @@ const els = {
   importCategory: document.querySelector("#importCategory"),
   importSubmit: document.querySelector("#importSubmit"),
   importStatus: document.querySelector("#importStatus"),
+
+  modeWords: document.querySelector("#modeWords"),
+  modeGrammar: document.querySelector("#modeGrammar"),
+  wordsSidebar: document.querySelector("#wordsSidebar"),
+  grammarSidebar: document.querySelector("#grammarSidebar"),
+  grammarToc: document.querySelector("#grammarToc"),
+  grammarProgress: document.querySelector("#grammarProgress"),
+  wordsView: document.querySelector("#wordsView"),
+  grammarView: document.querySelector("#grammarView"),
+  grammarBody: document.querySelector("#grammarBody"),
+  grammarReadTab: document.querySelector("#grammarReadTab"),
+  grammarCardsTab: document.querySelector("#grammarCardsTab"),
+  grammarCardsPanel: document.querySelector("#grammarCardsPanel"),
+  grammarSection: document.querySelector("#grammarSection"),
+  grammarMustOnly: document.querySelector("#grammarMustOnly"),
+  gTotalCards: document.querySelector("#gTotalCards"),
+  gDueCards: document.querySelector("#gDueCards"),
+  gNewCards: document.querySelector("#gNewCards"),
+  grammarLeitner: document.querySelector("#grammarLeitner"),
+  grammarCardsView: document.querySelector("#grammarCardsView"),
+  gCardKind: document.querySelector("#gCardKind"),
+  gCardFront: document.querySelector("#gCardFront"),
+  gCardBack: document.querySelector("#gCardBack"),
+  gCardHint: document.querySelector("#gCardHint"),
+  gSpeakBtn: document.querySelector("#gSpeakBtn"),
+  gRevealBtn: document.querySelector("#gRevealBtn"),
+  gMissBtn: document.querySelector("#gMissBtn"),
+  gKnowBtn: document.querySelector("#gKnowBtn"),
 };
 
 const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
@@ -101,6 +144,7 @@ async function init() {
   wireImportDialog();
   wireKeyboardShortcuts();
   wireSpeechVoices();
+  wireModeTabs();
 
   try {
     const me = await api("/api/me");
@@ -134,6 +178,7 @@ async function enterApp(me) {
   applyStudyPreferenceSelection(preferences);
 
   await Promise.all([loadNext(), loadLeitner()]);
+  setMode(localStorage.getItem("brainwave.mode") === "grammar" ? "grammar" : "words");
 }
 
 // --------------------------------------------------------------- auth form
@@ -228,24 +273,26 @@ async function loadLeitner() {
   renderLeitner(payload.steps || []);
 }
 
-function renderLeitner(steps) {
+function renderLeitner(steps, target = els.leitner) {
   const maxCount = Math.max(1, ...steps.map((step) => step.count));
-  els.leitner.innerHTML = "";
+  target.innerHTML = "";
   for (const step of steps) {
     const sheetCount = step.count === 0 ? 0 : Math.min(4, Math.max(1, Math.ceil((4 * step.count) / maxCount)));
     const sheets = Array.from(
       {length: sheetCount},
-      (_, index) => `<div class="leitnerSheet" style="bottom:${index * 3}px"></div>`
+      (_, index) => `<div class="leitnerSheet" style="bottom:${index * 4}px"></div>`
     ).join("");
 
     const box = document.createElement("div");
     box.className = "leitnerStep";
     box.innerHTML = `
       <span class="leitnerLabel">Step ${step.step}</span>
-      <div class="leitnerStack">${sheets}</div>
-      <span class="leitnerCount">${step.count}</span>
+      <div class="leitnerCell">
+        <div class="leitnerStack">${sheets}</div>
+        <span class="leitnerCount">${step.count}</span>
+      </div>
     `;
-    els.leitner.appendChild(box);
+    target.appendChild(box);
   }
 }
 
@@ -336,6 +383,10 @@ function setPrimaryActionsSingle(isSingle) {
 
 function renderCard() {
   els.answer.classList.add("hidden");
+  els.answerInfo.classList.add("hidden");
+  els.wordInfo.innerHTML = "";
+  els.answerInfo.innerHTML = "";
+  els.details.classList.add("hidden");
   els.missBtn.classList.add("hidden");
   els.knowBtn.classList.add("hidden");
   els.revealBtn.classList.remove("hidden");
@@ -347,6 +398,13 @@ function renderCard() {
     els.pronunciation.textContent = "";
     els.answer.textContent = "";
     els.details.innerHTML = "";
+    // Missed cards come back after a few minutes: check again every minute.
+    if (!state.retryTimer) {
+      state.retryTimer = setTimeout(() => {
+        state.retryTimer = null;
+        loadNext();
+      }, 60000);
+    }
     return;
   }
 
@@ -358,8 +416,46 @@ function renderCard() {
 
   if (state.card.example) addDetail("Example", state.card.example);
   if (state.card.note) addDetail("Note", state.card.note);
+  // Type, gender and the extra forms in the recording belong to the
+  // Luxembourgish side: under the word, or under the answer when reversed.
+  const info = wordInfoHtml(state.card);
+  if (state.card.direction === 0) els.wordInfo.innerHTML = info;
+  else els.answerInfo.innerHTML = info;
+  fitText(els.front);
   updateStreak();
   autoSpeakIfEnabled();
+}
+
+// Shrink a big word until it fits its page (long words must not break).
+function fitText(element) {
+  element.style.fontSize = "";
+  let size = parseFloat(getComputedStyle(element).fontSize);
+  const maxHeight = element.closest(".cardFace").clientHeight * 0.4;
+  while (size > 22 && (element.scrollWidth > element.clientWidth + 1 || element.scrollHeight > maxHeight)) {
+    size -= 3;
+    element.style.fontSize = `${size}px`;
+  }
+}
+
+window.addEventListener("resize", () => {
+  if (state.mode !== "words" || !state.card) return;
+  fitText(els.front);
+  if (state.revealed) fitText(els.answer);
+});
+
+function wordInfoHtml(card) {
+  const word = card.word || {};
+  const parts = [];
+  if (word.type) {
+    const type = word.gender ? `${word.type}, ${word.gender}` : word.type;
+    parts.push(`<span class="wordType">${escapeHtml(type)}</span>`);
+  }
+  if (word.forms && word.forms.length) {
+    parts.push(`<span class="wordForms"><em>${escapeHtml(word.forms_label)}:</em> ${word.forms.map(escapeHtml).join(", ")}</span>`);
+  }
+  if (word.type_note) parts.push(`<span class="wordForms">${escapeHtml(word.type_note)}</span>`);
+  if (card.audio_tts) parts.push(`<span class="ttsTag" title="No lod.lu recording: generated Luxembourgish voice">computer voice</span>`);
+  return parts.join("");
 }
 
 function addDetail(label, value) {
@@ -372,22 +468,42 @@ function reveal() {
   if (!state.card) return;
   state.revealed = true;
   els.answer.classList.remove("hidden");
+  els.details.classList.remove("hidden");
+  els.answerInfo.classList.remove("hidden");
+  fitText(els.answer);
   els.missBtn.classList.remove("hidden");
   els.knowBtn.classList.remove("hidden");
   els.revealBtn.classList.add("hidden");
   setPrimaryActionsSingle(false);
+  // A reversed card stays silent until reveal; play the answer now.
+  if (state.card.direction === 1) autoSpeakIfEnabled();
 }
 
 async function review(remembered) {
-  if (!state.card) return;
-  await api("/api/review", {
-    method: "POST",
-    body: JSON.stringify({id: state.card.id, remembered}),
-  });
-  state.streak = remembered ? state.streak + 1 : 0;
-  await refreshStats();
-  await loadLeitner();
-  await loadNext();
+  // One answer per card: ignore repeated key presses while saving.
+  if (!state.card || state.busy) return;
+  state.busy = true;
+  state.revealed = false;
+  let saved = false;
+  try {
+    await api("/api/review", {
+      method: "POST",
+      body: JSON.stringify({id: state.card.id, remembered}),
+    });
+    saved = true;
+    state.streak = remembered ? state.streak + 1 : 0;
+    await refreshStats();
+    await loadLeitner();
+    await loadNext();
+  } catch (error) {
+    // Let the user answer again only if the answer was not saved.
+    if (!saved) state.revealed = true;
+    els.cardMeta.textContent = saved
+      ? `Saved, but could not load the next card: ${error.message || error}`
+      : `Could not save the answer: ${error.message || error}`;
+  } finally {
+    state.busy = false;
+  }
 }
 
 function updateStreak() {
@@ -405,6 +521,29 @@ function updateStreak() {
 function canSpeakAnswer() {
   if (!state.card) return false;
   return state.card.direction === 0 || state.revealed;
+}
+
+// Prefer the real lod.lu recordings (one file, or one per word of a phrase,
+// played in order); use text-to-speech only when a card has none.
+function playCardAudio() {
+  if (!state.card) return;
+  const urls = state.card.audio_urls || [];
+  if (state.audio) state.audio.pause();
+  if (!urls.length) {
+    speakLuxembourgish(state.card.luxembourgish);
+    return;
+  }
+  const card = state.card;
+  const playFrom = (index) => {
+    if (index >= urls.length || state.card !== card) return;
+    const audio = new Audio(urls[index]);
+    state.audio = audio;
+    audio.onended = () => playFrom(index + 1);
+    audio.play().catch(() => {
+      if (index === 0 && state.card === card) speakLuxembourgish(card.luxembourgish);
+    });
+  };
+  playFrom(0);
 }
 
 function speakLuxembourgish(text) {
@@ -430,12 +569,12 @@ function autoSpeakIfEnabled() {
   if (!state.audioUnlocked) return;
   if (!state.preferences || !state.preferences.auto_read) return;
   if (!canSpeakAnswer()) return;
-  speakLuxembourgish(state.card.luxembourgish);
+  playCardAudio();
 }
 
 function manualSpeak() {
   if (!canSpeakAnswer()) return;
-  speakLuxembourgish(state.card.luxembourgish);
+  playCardAudio();
 }
 
 function findVoice() {
@@ -569,8 +708,12 @@ function wireKeyboardShortcuts() {
       return;
     }
     if (isOverlayOpen()) return;
-
     const key = event.key.toLowerCase();
+    if (state.mode === "grammar") {
+      if (state.grammarSub === "cards") grammarCardKey(event, key);
+      return;
+    }
+
     if (event.key === " ") {
       event.preventDefault();
       if (!state.revealed) reveal();
@@ -598,6 +741,455 @@ function escapeHtml(value) {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+}
+
+// --------------------------------------------------------------- grammar
+//
+// The grammar page is static content from grammar.js. "Learned" marks are
+// kept in this browser's localStorage, per account.
+
+function wireModeTabs() {
+  els.modeWords.addEventListener("click", () => setMode("words"));
+  els.modeGrammar.addEventListener("click", () => setMode("grammar"));
+  els.grammarReadTab.addEventListener("click", () => setGrammarSub("read"));
+  els.grammarCardsTab.addEventListener("click", () => setGrammarSub("cards"));
+  els.grammarSection.addEventListener("change", () => nextGrammarCard());
+  els.grammarMustOnly.addEventListener("change", () => nextGrammarCard());
+  els.gRevealBtn.addEventListener("click", revealGrammarCard);
+  els.gMissBtn.addEventListener("click", () => reviewGrammarCard(false));
+  els.gKnowBtn.addEventListener("click", () => reviewGrammarCard(true));
+  els.gSpeakBtn.addEventListener("click", speakGrammarCard);
+  // Sound icons on the grammar page and on grammar cards.
+  const onSay = (event) => {
+    const button = event.target.closest("[data-say]");
+    if (!button) return;
+    event.preventDefault();
+    playSay(button.dataset.say);
+  };
+  els.grammarBody.addEventListener("click", onSay);
+  els.grammarCardsView.addEventListener("click", onSay);
+}
+
+function setMode(mode) {
+  state.mode = mode;
+  localStorage.setItem("brainwave.mode", mode);
+  const grammar = mode === "grammar";
+  els.modeWords.classList.toggle("active", !grammar);
+  els.modeGrammar.classList.toggle("active", grammar);
+  els.wordsSidebar.classList.toggle("hidden", grammar);
+  els.grammarSidebar.classList.toggle("hidden", !grammar);
+  els.wordsView.classList.toggle("hidden", grammar);
+  els.grammarView.classList.toggle("hidden", !grammar);
+  els.leitner.classList.toggle("hidden", grammar);
+  els.grammarLeitner.classList.toggle("hidden", !grammar);
+  if (grammar) {
+    if (state.audio) state.audio.pause();
+    renderGrammar();
+    setGrammarSub(localStorage.getItem("brainwave.grammarSub") === "cards" ? "cards" : "read");
+  } else {
+    els.grammarCardsView.classList.add("hidden");
+    clearTimeout(state.gRetryTimer);
+    state.revealed = false;
+    renderCard();
+  }
+}
+
+function learnedKey() {
+  return `brainwave.grammarLearned.${state.username || ""}`;
+}
+
+function learnedSet() {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(learnedKey()) || "[]"));
+  } catch (err) {
+    return new Set();
+  }
+}
+
+function setLearned(id, learned) {
+  const set = learnedSet();
+  if (learned) set.add(id);
+  else set.delete(id);
+  localStorage.setItem(learnedKey(), JSON.stringify([...set]));
+  updateGrammarProgress();
+}
+
+// Escape, then turn **text** into bold.
+function richText(value) {
+  return escapeHtml(String(value)).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+}
+
+// ---- sound icons: every Luxembourgish sentence has a recording made by
+// make_grammar_audio.py (grammar_audio.js maps the spoken text to a file).
+
+function sayUrl(text) {
+  return (window.GRAMMAR_AUDIO || {})[text] || null;
+}
+
+function sayButton(source, preSpoken = false) {
+  const text = preSpoken ? source : window.grammarSpeech(source);
+  if (!text || !sayUrl(text)) return "";
+  return `<button class="say" type="button" data-say="${escapeHtml(text)}" title="Listen" aria-label="Listen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>`;
+}
+
+function playSay(text) {
+  const url = sayUrl(text);
+  if (!url) return;
+  if (state.audio) state.audio.pause();
+  const audio = new Audio(url);
+  state.audio = audio;
+  audio.play().catch(() => {});
+}
+
+function sectionTitle(id) {
+  const section = window.GRAMMAR.sections.find((item) => item.id === id);
+  return section ? section.title : id;
+}
+
+function renderGrammarTable(table) {
+  const audio = window.grammarTableAudio(table);
+  // Tables read row by row (conjugations…) get one icon per row, in its own column.
+  const rowColumn = audio.rows.some(Boolean);
+  const head = table.head.map((cell) => `<th>${richText(cell)}</th>`).join("") + (rowColumn ? `<th class="rowSay"></th>` : "");
+  const rows = table.rows
+    .map((row, rowIndex) => {
+      const cells = row.map((cell, index) => {
+        const say = audio.cells[rowIndex][index] ? sayButton(audio.cells[rowIndex][index], true) : "";
+        return `<td>${richText(cell)}${say}</td>`;
+      });
+      if (rowColumn) cells.push(`<td class="rowSay">${audio.rows[rowIndex] ? sayButton(audio.rows[rowIndex], true) : ""}</td>`);
+      return `<tr>${cells.join("")}</tr>`;
+    })
+    .join("");
+  return `
+    <div class="gTableWrap">
+      <table class="gTable">
+        ${table.caption ? `<caption>${richText(table.caption)}</caption>` : ""}
+        <thead><tr>${head}</tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+}
+
+function renderGrammarSection(section, learned) {
+  const parts = [];
+  parts.push(`
+    <div class="gTitleRow">
+      <h3>${richText(section.title)}</h3>
+      <span class="gLb">${richText(section.lb)}</span>
+      <span class="badge ${section.priority}">${section.priority === "must" ? "Must" : "Useful"}</span>
+      <label class="check learnedToggle">
+        <input type="checkbox" data-learned="${escapeHtml(section.id)}" ${learned.has(section.id) ? "checked" : ""}>
+        Learned
+      </label>
+    </div>
+    <p class="gExam"><strong>Exam:</strong> ${richText(section.exam)}</p>
+    <p class="gSource">Source: ${richText(section.source)}</p>`);
+  if (section.rules && section.rules.length) {
+    parts.push(`<h4>Rules</h4><ul class="gRules">${section.rules.map((rule) => `<li>${richText(rule)}</li>`).join("")}</ul>`);
+  }
+  for (const table of section.tables || []) parts.push(renderGrammarTable(table));
+  if (section.examples && section.examples.length) {
+    parts.push(`<h4>Examples</h4><div class="gExamples">${section.examples
+      .map(([lb, en]) => `<div class="gExample"><div class="lb">${richText(lb)}${sayButton(lb)}</div><div class="en">${richText(en)}</div></div>`)
+      .join("")}</div>`);
+  }
+  if (section.mistakes && section.mistakes.length) {
+    parts.push(`<h4>Common mistakes</h4>${section.mistakes
+      .map(([wrong, right, why]) => `
+        <div class="gMistake">
+          <span>&#10007;</span><span class="gWrong">${richText(wrong)}</span>
+          <span>&#10003;</span><span class="gRight">${richText(right)}${sayButton(right)}</span>
+          <span class="gWhy">${richText(why)}</span>
+        </div>`)
+      .join("")}`);
+  }
+  if (section.check && section.check.length) {
+    parts.push(`<h4>Quick check</h4><div class="gChecks">${section.check
+      .map(([question, answer]) => `
+        <details class="gCheck">
+          <summary>${richText(question)}</summary>
+          <div class="gAnswer">${richText(answer)}${sayButton(answer)}</div>
+        </details>`)
+      .join("")}</div>`);
+  }
+  return `<section class="gSection" id="g-${escapeHtml(section.id)}">${parts.join("")}</section>`;
+}
+
+function renderGrammar() {
+  if (state.grammarRendered || !window.GRAMMAR) return;
+  state.grammarRendered = true;
+  const grammar = window.GRAMMAR;
+  const learned = learnedSet();
+
+  const mapRows = grammar.intro.map
+    .map(([part, example, ids]) => `
+      <tr>
+        <td><strong>${richText(part)}</strong></td>
+        <td><em>${richText(example)}</em>${example.includes("?") ? sayButton(example) : ""}</td>
+        <td class="mapLinks">${ids.map((id) => `<a class="chip" href="#g-${id}" data-goto="${id}">${richText(sectionTitle(id))}</a>`).join("")}</td>
+      </tr>`)
+    .join("");
+
+  const intro = `
+    <header class="gHead">
+      <h2>${richText(grammar.intro.title)}</h2>
+      ${grammar.intro.text.map((line) => `<p>${richText(line)}</p>`).join("")}
+      <div class="gTableWrap gMap">
+        <table class="gTable">
+          <caption>What the exam asks → what to study</caption>
+          <thead><tr><th>Exam part</th><th>Typical question</th><th>Grammar</th></tr></thead>
+          <tbody>${mapRows}</tbody>
+        </table>
+      </div>
+    </header>`;
+
+  const listening = `
+    <section class="gSection" id="g-listening">
+      <div class="gTitleRow"><h3>${richText(grammar.listening.title)}</h3><span class="badge must">Must</span></div>
+      <ul class="gRules">${grammar.listening.points.map((point) => `<li>${richText(point)}</li>`).join("")}</ul>
+    </section>`;
+
+  els.grammarBody.innerHTML =
+    intro + grammar.sections.map((section) => renderGrammarSection(section, learned)).join("") + listening;
+
+  els.grammarToc.innerHTML = grammar.sections
+    .map((section) => `
+      <button class="tocItem" type="button" data-goto="${escapeHtml(section.id)}">
+        <span class="tocDot ${section.priority}"></span>
+        <span>${richText(section.title)}</span>
+        <span class="tocDone" data-done="${escapeHtml(section.id)}"></span>
+      </button>`)
+    .join("") +
+    `<button class="tocItem" type="button" data-goto="listening"><span class="tocDot must"></span><span>${richText(grammar.listening.title)}</span><span></span></button>`;
+
+  const goTo = (event) => {
+    const target = event.target.closest("[data-goto]");
+    if (!target) return;
+    event.preventDefault();
+    const section = document.getElementById(`g-${target.dataset.goto}`);
+    if (section) els.grammarBody.scrollTo({top: section.offsetTop - 16});
+  };
+  els.grammarToc.addEventListener("click", goTo);
+  els.grammarBody.addEventListener("click", goTo);
+  els.grammarBody.addEventListener("change", (event) => {
+    const box = event.target.closest("[data-learned]");
+    if (box) setLearned(box.dataset.learned, box.checked);
+  });
+
+  // Highlight the section being read in the table of contents.
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const id = entry.target.id.slice(2);
+        els.grammarToc.querySelectorAll(".tocItem").forEach((item) => {
+          item.classList.toggle("current", item.dataset.goto === id);
+        });
+      }
+    },
+    {root: els.grammarBody, rootMargin: "0px 0px -70% 0px"}
+  );
+  els.grammarBody.querySelectorAll(".gSection").forEach((section) => observer.observe(section));
+}
+
+// --------------------------------------------------------------- grammar cards
+//
+// Flash cards built from the grammar page (grammar_cards.js). They have their
+// own Leitner box: progress is saved on the server per user, keyed by card,
+// with the same box rules as the word cards.
+
+function setGrammarSub(sub) {
+  state.grammarSub = sub;
+  localStorage.setItem("brainwave.grammarSub", sub);
+  const cards = sub === "cards";
+  els.grammarReadTab.classList.toggle("active", !cards);
+  els.grammarCardsTab.classList.toggle("active", cards);
+  els.grammarCardsPanel.classList.toggle("hidden", !cards);
+  els.grammarToc.classList.toggle("hidden", cards);
+  els.grammarProgress.classList.toggle("hidden", cards);
+  els.grammarView.classList.toggle("hidden", cards);
+  els.grammarCardsView.classList.toggle("hidden", !cards);
+  if (state.audio) state.audio.pause();
+  if (cards) startGrammarCards();
+  else {
+    clearTimeout(state.gRetryTimer);
+    updateGrammarProgress();
+    loadGrammarProgress().catch(() => {});
+  }
+}
+
+function grammarCards() {
+  if (!state.gCards) {
+    state.gCards = window.buildGrammarCards(window.GRAMMAR);
+    const counts = {};
+    state.gCards.forEach((card) => (counts[card.section] = (counts[card.section] || 0) + 1));
+    els.grammarSection.innerHTML =
+      `<option value="">All sections (${state.gCards.length})</option>` +
+      window.GRAMMAR.sections
+        .map((section) => `<option value="${escapeHtml(section.id)}">${escapeHtml(section.title)} (${counts[section.id] || 0})</option>`)
+        .join("");
+  }
+  return state.gCards;
+}
+
+async function loadGrammarProgress() {
+  const payload = await api("/api/grammar/progress");
+  state.gProgress = payload.progress || {};
+  renderGrammarLeitner();
+}
+
+function renderGrammarLeitner() {
+  const counts = [0, 0, 0, 0, 0];
+  for (const card of grammarCards()) {
+    const progress = state.gProgress[card.key];
+    counts[(progress ? progress.step : 1) - 1] += 1;
+  }
+  renderLeitner(counts.map((count, index) => ({step: index + 1, count})), els.grammarLeitner);
+}
+
+function filteredGrammarCards() {
+  const section = els.grammarSection.value;
+  const mustOnly = els.grammarMustOnly.checked;
+  const must = new Set(window.GRAMMAR.sections.filter((item) => item.priority === "must").map((item) => item.id));
+  return grammarCards().filter((card) => (!section || card.section === section) && (!mustOnly || must.has(card.section)));
+}
+
+async function startGrammarCards() {
+  grammarCards();
+  try {
+    await loadGrammarProgress();
+  } catch (error) {
+    els.cardMeta.textContent = `Could not load grammar progress: ${error.message || error}`;
+  }
+  nextGrammarCard();
+}
+
+// Due cards first (oldest due first), then new cards in page order.
+function nextGrammarCard() {
+  clearTimeout(state.gRetryTimer);
+  const now = Date.now();
+  const cards = filteredGrammarCards();
+  const fresh = [];
+  const due = [];
+  let nextDue = null;
+  for (const card of cards) {
+    const progress = state.gProgress[card.key];
+    if (!progress) fresh.push(card);
+    else {
+      const time = Date.parse(progress.due_at);
+      if (time <= now) due.push([time, card]);
+      else if (nextDue === null || time < nextDue) nextDue = time;
+    }
+  }
+  due.sort((a, b) => a[0] - b[0]);
+  els.gTotalCards.textContent = cards.length;
+  els.gDueCards.textContent = due.length;
+  els.gNewCards.textContent = fresh.length;
+  state.gCard = due.length ? due[0][1] : fresh[0] || null;
+  state.gRevealed = false;
+  renderGrammarCard(nextDue);
+}
+
+function renderGrammarCard(nextDue) {
+  const card = state.gCard;
+  els.gCardBack.classList.add("hidden");
+  els.gCardHint.classList.add("hidden");
+  els.gMissBtn.classList.add("hidden");
+  els.gKnowBtn.classList.add("hidden");
+  els.gRevealBtn.classList.remove("hidden");
+  if (!card) {
+    els.gCardKind.textContent = "";
+    const when = nextDue ? ` Next card: ${new Date(nextDue).toLocaleString()}.` : "";
+    els.gCardFront.textContent = "No grammar cards due.";
+    els.gCardBack.textContent = when.trim();
+    els.gCardBack.classList.remove("hidden");
+    els.gRevealBtn.classList.add("hidden");
+    els.gSpeakBtn.disabled = true;
+    els.cardMeta.textContent = "Grammar cards | nothing due";
+    state.gRetryTimer = setTimeout(nextGrammarCard, 60000);
+    return;
+  }
+  const progress = state.gProgress[card.key];
+  const step = progress ? progress.step : 1;
+  els.gCardKind.innerHTML = `<span class="kindLabel">${escapeHtml(window.GRAMMAR_KIND_LABELS[card.kind] || card.kind)}</span> ${richText(card.sectionTitle)}`;
+  els.gCardFront.innerHTML = richText(card.front) + (card.frontSay ? sayButton(card.frontSay, true) : "");
+  // Keep a trailing "…" on the same line as the last word.
+  els.gCardBack.innerHTML = richText(card.back.replace(/ …/g, "\u00a0…")) + (card.backSay ? sayButton(card.backSay, true) : "");
+  els.gCardHint.innerHTML = card.hint ? richText(card.hint) : "";
+  els.gSpeakBtn.disabled = !card.frontSay && !card.backSay;
+  els.cardMeta.textContent = `Grammar cards | step ${step} | ${progress ? progress.mistakes : 0} mistakes`;
+  els.streak.textContent = `${state.gStreak} remembered in a row`;
+  fitText(els.gCardFront);
+  renderGrammarLeitner();
+  if (card.frontSay && state.audioUnlocked && state.preferences && state.preferences.auto_read) playSay(card.frontSay);
+}
+
+function revealGrammarCard() {
+  if (!state.gCard || state.gRevealed) return;
+  state.gRevealed = true;
+  els.gCardBack.classList.remove("hidden");
+  if (state.gCard.hint) els.gCardHint.classList.remove("hidden");
+  els.gRevealBtn.classList.add("hidden");
+  els.gMissBtn.classList.remove("hidden");
+  els.gKnowBtn.classList.remove("hidden");
+  fitText(els.gCardBack);
+  if (state.gCard.backSay && state.preferences && state.preferences.auto_read) playSay(state.gCard.backSay);
+}
+
+// The answer is spoken only after reveal, so audio never gives it away.
+function speakGrammarCard() {
+  const card = state.gCard;
+  if (!card) return;
+  if (state.gRevealed && card.backSay) playSay(card.backSay);
+  else if (card.frontSay) playSay(card.frontSay);
+}
+
+async function reviewGrammarCard(remembered) {
+  if (!state.gCard || !state.gRevealed || state.gBusy) return;
+  state.gBusy = true;
+  try {
+    const payload = await api("/api/grammar/review", {
+      method: "POST",
+      body: JSON.stringify({key: state.gCard.key, remembered}),
+    });
+    state.gProgress[payload.card.key] = payload.card;
+    state.gStreak = remembered ? state.gStreak + 1 : 0;
+    nextGrammarCard();
+  } catch (error) {
+    els.cardMeta.textContent = `Could not save the answer: ${error.message || error}`;
+  } finally {
+    state.gBusy = false;
+  }
+}
+
+function grammarCardKey(event, key) {
+  if (event.key === " ") {
+    event.preventDefault();
+    revealGrammarCard();
+  } else if (key === "a" || key === "s") {
+    speakGrammarCard();
+  } else if ((event.key === "ArrowLeft" || key === "1" || key === "j") && state.gRevealed) {
+    reviewGrammarCard(false);
+  } else if ((event.key === "ArrowRight" || key === "2" || key === "k") && state.gRevealed) {
+    reviewGrammarCard(true);
+  }
+}
+
+function updateGrammarProgress() {
+  if (!window.GRAMMAR) return;
+  const learned = learnedSet();
+  const sections = window.GRAMMAR.sections;
+  const done = sections.filter((section) => learned.has(section.id)).length;
+  const mustLeft = sections.filter((section) => section.priority === "must" && !learned.has(section.id)).length;
+  els.grammarProgress.textContent = `${done} of ${sections.length} sections learned. ${mustLeft} "Must" sections left.`;
+  els.grammarToc.querySelectorAll("[data-done]").forEach((mark) => {
+    mark.textContent = learned.has(mark.dataset.done) ? "\u2713" : "";
+  });
+  if (state.mode === "grammar" && state.grammarSub === "read") {
+    els.cardMeta.textContent = `Grammar | ${sections.length} sections`;
+    els.streak.textContent = `${done} learned`;
+  }
 }
 
 init();
