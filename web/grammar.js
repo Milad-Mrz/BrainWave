@@ -17,15 +17,183 @@ window.GRAMMAR = {
       "Work from top to bottom. Sections marked **Must** come first. Say every example out loud, then try the quick check.",
     ],
     map: [
-      ["General questions", "Vu wou kommt Dir? Wat … am léifsten?", ["answer", "present", "wordorder", "likes"]],
-      ["The past", "Wat hutt Dir fir d'lescht …? Als Kand …?", ["perfect", "warhat"]],
-      ["Today / in your country", "Wéi ass … an Ärem Land?", ["present", "articles", "negation"]],
-      ["Opinions", "Wat haalt Dir vun …? Virdeeler / Nodeeler?", ["opinion", "compare"]],
-      ["Wishes and plans", "Géingt Dir gär …? Wat hätt Dir gär …?", ["wishes", "modals"]],
-      ["Photo", "Wat gesitt Dir? Beschreift d'Situatioun.", ["photo", "place"]],
+      ["General questions", "Vu wou kommt Dir? Wat … am léifsten?", ["answer", "present", "wordorder", "likes"], "Where are you from? What … do you like most?"],
+      ["The past", "Wat hutt Dir fir d'lescht …? Als Kand …?", ["perfect", "warhat", "verbforms"], "What did you … the last time? As a child …?"],
+      ["Today / in your country", "Wéi ass … an Ärem Land?", ["present", "articles", "negation"], "What is … like in your country?"],
+      ["Opinions", "Wat haalt Dir vun …? Virdeeler / Nodeeler?", ["opinion", "compare"], "What do you think of …? Advantages / disadvantages?"],
+      ["Wishes and plans", "Géingt Dir gär …? Wat hätt Dir gär …?", ["wishes", "modals"], "Would you like to …? What would you like to have …?"],
+      ["Photo", "Wat gesitt Dir? Beschreift d'Situatioun.", ["photo", "place"], "What do you see? Describe the situation."],
       ["Listening", "Radio news, a conversation, a longer talk", ["questions", "negation", "time"]],
     ],
   },
+
+  // Notes for cells that show two options ("si / se"). A table cell whose text
+  // contains one of the "match" strings gets a small "which one?" box.
+  choices: [
+    {
+      match: ["si / se"],
+      title: "si or se?",
+      text: [
+        "Same meaning (she, or they). **si** is the full form: use it at the start of a sentence or when you stress the person.",
+        "**se** is the short, unstressed form. You hear it after the verb or after a word like well, datt or wann.",
+        "Not sure? Say **si**. It is never wrong.",
+      ],
+      examples: [
+        ["Si ass Dokter.", "She is a doctor."],
+        ["Wou wunnt se?", "Where does she live?"],
+      ],
+    },
+    {
+      match: ["hien / hie"],
+      title: "hien or hie?",
+      text: [
+        "Same word (he). This is the n-rule: **hien** before a vowel and before n, d, t, z, h; **hie** before other consonants.",
+      ],
+      examples: [
+        ["Hien ass Ingenieur.", "He is an engineer."],
+        ["Hie schafft zu Lëtzebuerg.", "He works in Luxembourg."],
+      ],
+    },
+    {
+      match: ["Wien? / Wie?"],
+      title: "Wien or Wie?",
+      text: [
+        "Same word (who). n-rule again: **Wien** before a vowel and n, d, t, z, h; **Wie** before other consonants.",
+        "Do not mix it up with **Wéi?** (how).",
+      ],
+      examples: [
+        ["Wien ass dat?", "Who is that?"],
+        ["Wie kënnt mat?", "Who is coming along?"],
+      ],
+    },
+    {
+      match: ["de / den"],
+      title: "de or den?",
+      text: [
+        "Both are 'the' for masculine nouns. n-rule: **den** before a vowel and n, d, t, z, h; **de** before other consonants.",
+      ],
+      examples: [
+        ["den Auto, den Hond, den Dokter", "the car, the dog, the doctor"],
+        ["de Mann, de Bus", "the man, the bus"],
+      ],
+    },
+    {
+      match: ["en / e"],
+      title: "en or e?",
+      text: [
+        "Both are 'a' (masculine and neuter). n-rule: **en** before a vowel and n, d, t, z, h; **e** before other consonants. **eng** (feminine) never changes.",
+      ],
+      examples: [
+        ["en Auto, en Haus", "a car, a house"],
+        ["e Gaart, e Buch", "a garden, a book"],
+      ],
+    },
+    {
+      match: ["keen / kee"],
+      title: "keen or kee?",
+      text: [
+        "Same word (no, not a). n-rule: **keen** before a vowel and n, d, t, z, h; **kee** before other consonants.",
+      ],
+      examples: [
+        ["Ech hu keen Auto.", "I have no car."],
+        ["Kee Problem!", "No problem!"],
+      ],
+    },
+    {
+      match: ["mäin / mäi", "däin / däi", "säin / säi", "hiren / hire", "eisen / eise", "Ären / Äre"],
+      title: "mäin or mäi? (and däin / däi, säin / säi …)",
+      text: [
+        "Same word. n-rule: the form with **-n** before a vowel and n, d, t, z, h; the form without n before other consonants.",
+      ],
+      examples: [
+        ["mäin Auto, mäin Hond", "my car, my dog"],
+        ["mäi Mann, mäi Brudder", "my husband, my brother"],
+      ],
+    },
+    {
+      match: ["mat de(n)"],
+      title: "mat de or mat den?",
+      text: [
+        "'with the' for plural nouns. n-rule: **mat den** before a vowel and n, d, t, z, h; **mat de** before other consonants.",
+      ],
+      examples: [
+        ["mat den Elteren", "with the parents"],
+        ["mat de Kanner", "with the children"],
+      ],
+    },
+    {
+      match: ["mam (mat dem)"],
+      title: "mam or mat dem?",
+      text: [
+        "**mam** is the short form of **mat dem** (masculine and neuter). People almost always say **mam**.",
+      ],
+      examples: [
+        ["Ech fuere mam Bus.", "I go by bus."],
+      ],
+    },
+    {
+      match: ["géif / géing", "géifs / géings", "géifen / géingen", "géift / géingt"],
+      title: "géif or géing?",
+      text: [
+        "Both mean 'would' and both are correct. The examiner often says **géingt Dir**. Pick one form for yourself and always use it.",
+      ],
+      examples: [
+        ["Ech géif gär reesen.", "I would like to travel."],
+        ["Géingt Dir gär …?", "Would you like to …?"],
+      ],
+    },
+    {
+      match: ["wier / wär"],
+      title: "wier or wär?",
+      text: [
+        "Both mean 'would be', both are correct and both are in the dictionary (lod.lu: wier / wär). Pick one; **wier** is a good choice.",
+      ],
+      examples: [
+        ["Dat wier flott.", "That would be nice."],
+      ],
+    },
+    {
+      match: ["wëllt / wëll"],
+      title: "hie wëllt or hie wëll?",
+      text: [
+        "Both are correct for he / she wants. Choose one.",
+      ],
+      examples: [
+        ["Hie wëll e Kaffi.", "He wants a coffee."],
+      ],
+    },
+    {
+      match: ["doen / dinn", "dot / ditt"],
+      title: "doen or dinn?",
+      text: [
+        "Both are correct present forms of doen (to do, to put). **dot** and **ditt** are both 'you do' (dir / Dir).",
+      ],
+      examples: [
+        ["Ech doen de Mantel un.", "I put the coat on."],
+      ],
+    },
+    {
+      match: ["gaang(en)", "opgestan(en)"],
+      title: "gaang or gaangen?",
+      text: [
+        "Two forms of the same participle: **gaang / gaangen**, **opgestan / opgestanen**. Both are correct; the short form is more common in speech.",
+      ],
+      examples: [
+        ["Ech si gëschter an d'Stad gaang.", "I went to town yesterday."],
+      ],
+    },
+    {
+      match: ["dir / Dir"],
+      title: "dir or Dir?",
+      text: [
+        "**dir** = you, for two or more friends or family. **Dir** (capital D) = polite you, for one or more people you do not know well. The verb form is the same.",
+        "The examiner always uses **Dir**.",
+      ],
+      examples: [
+        ["Wou wunnt Dir?", "Where do you live? (polite)"],
+      ],
+    },
+  ],
 
   sections: [
     {
@@ -44,14 +212,17 @@ window.GRAMMAR = {
         {
           caption: "Question → answer",
           head: ["Examiner asks", "You answer", "English"],
+          // The English (column 3, and the answer's English in field 4) is
+          // shown in parentheses next to the Luxembourgish, not in its own column.
+          inlineEnglish: true,
           rows: [
-            ["Vu wou **kommt** Dir?", "Ech **kommen** aus …", "Where are you from?"],
-            ["Wou **wunnt** Dir?", "Ech **wunnen** zu …", "Where do you live?"],
-            ["**Hutt** Dir Kanner?", "Jo, ech **hunn** zwee Kanner. / Nee, ech **hu** keng Kanner.", "Do you have children?"],
-            ["**Sidd** Dir bestuet?", "Jo, ech **si** bestuet.", "Are you married?"],
-            ["Wat **maacht** Dir gär?", "Ech **liese** gär.", "What do you like doing?"],
-            ["Wat **gesitt** Dir op der Foto?", "Ech **gesinn** …", "What do you see in the photo?"],
-            ["**Waart** Dir schonn …?", "Jo, ech **war** schonn …", "Have you ever been …?"],
+            ["Vu wou **kommt** Dir?", "Ech **kommen** aus …", "Where are you from?", "I come from …"],
+            ["Wou **wunnt** Dir?", "Ech **wunnen** zu …", "Where do you live?", "I live in …"],
+            ["**Hutt** Dir Kanner?", "Jo, ech **hunn** zwee Kanner. / Nee, ech **hu** keng Kanner.", "Do you have children?", "Yes, I have two children. / No, I have no children."],
+            ["**Sidd** Dir bestuet?", "Jo, ech **si** bestuet.", "Are you married?", "Yes, I am married."],
+            ["Wat **maacht** Dir gär?", "Ech **liese** gär.", "What do you like doing?", "I like reading."],
+            ["Wat **gesitt** Dir op der Foto?", "Ech **gesinn** …", "What do you see in the photo?", "I see …"],
+            ["**Waart** Dir schonn …?", "Jo, ech **war** schonn …", "Have you ever been …?", "Yes, I have been … before."],
           ],
         },
         {
@@ -319,6 +490,106 @@ window.GRAMMAR = {
       check: [
         ["Wou waart Dir an der Vakanz? (Spain)", "Ech war a Spuenien."],
         ["Past of: Mir hunn eng Party.", "Mir haten eng Party."],
+      ],
+    },
+
+    {
+      id: "verbforms",
+      title: "More verbs: every form",
+      lb: "Verbformen",
+      priority: "useful",
+      exam: "Other common verbs from this page and from the speaking answers, with every present form and the perfect. The flash cards have one card per form.",
+      source: "lod.lu conjugation tables",
+      rules: [
+        "Separable verbs split in the present: opstoen → ech **stinn** … **op**. The prefix goes to the end of the sentence.",
+        "The n-rule also works here: ech **hu** gewunnt (g → n goes), ech **hunn** ugefaangen (vowel → n stays).",
+      ],
+      tables: [
+        {
+          caption: "Present tense (from lod.lu)",
+          head: ["", "ech", "du", "hien / hatt", "mir", "dir / Dir", "si"],
+          rows: [
+            ["spillen (play)", "spillen", "spills", "spillt", "spillen", "spillt", "spillen"],
+            ["kucken (watch, look)", "kucken", "kucks", "kuckt", "kucken", "kuckt", "kucken"],
+            ["léieren (learn)", "léieren", "léiers", "léiert", "léieren", "léiert", "léieren"],
+            ["fléien (fly)", "fléien", "flitts", "flitt", "fléien", "flitt", "fléien"],
+            ["bleiwen (stay)", "bleiwen", "bleifs", "bleift", "bleiwen", "bleift", "bleiwen"],
+            ["opstoen (get up)", "stinn op", "stees op", "steet op", "stinn op", "stitt op", "stinn op"],
+            ["ufänken (begin)", "fänken un", "fänks un", "fänkt un", "fänken un", "fänkt un", "fänken un"],
+            ["ophalen (stop)", "halen op", "häls op", "hält op", "halen op", "haalt op", "halen op"],
+            ["fortfueren (leave)", "fuere fort", "fiers fort", "fiert fort", "fuere fort", "fuert fort", "fuere fort"],
+            ["ukommen (arrive)", "kommen un", "kënns un", "kënnt un", "kommen un", "kommt un", "kommen un"],
+            ["akafen (shop)", "kafen an", "keefs an", "keeft an", "kafen an", "kaaft an", "kafen an"],
+            ["opmaachen (open)", "maachen op", "méchs op", "mécht op", "maachen op", "maacht op", "maachen op"],
+            ["zoumaachen (close)", "maachen zou", "méchs zou", "mécht zou", "maachen zou", "maacht zou", "maachen zou"],
+            ["uruffen (call)", "ruffen un", "riffs un", "rifft un", "ruffen un", "rufft un", "ruffen un"],
+            ["heeschen (be called)", "heeschen", "heeschs", "heescht", "heeschen", "heescht", "heeschen"],
+            ["studéieren (study)", "studéieren", "studéiers", "studéiert", "studéieren", "studéiert", "studéieren"],
+            ["lafen (run)", "lafen", "leefs", "leeft", "lafen", "laaft", "lafen"],
+            ["reesen (travel)", "reesen", "rees", "reest", "reesen", "reest", "reesen"],
+            ["kachen (cook)", "kachen", "kachs", "kacht", "kachen", "kacht", "kachen"],
+            ["schwammen (swim)", "schwammen", "schwëmms", "schwëmmt", "schwammen", "schwammt", "schwammen"],
+            ["besichen (visit)", "besichen", "besichs", "besicht", "besichen", "besicht", "besichen"],
+            ["kréien (get)", "kréien", "kriss", "kritt", "kréien", "kritt", "kréien"],
+            ["doen (do, put)", "doen / dinn", "dees", "deet", "doen / dinn", "dot / ditt", "doen / dinn"],
+            ["bréngen (bring)", "bréngen", "bréngs", "bréngt", "bréngen", "bréngt", "bréngen"],
+            ["feieren (celebrate)", "feieren", "feiers", "feiert", "feieren", "feiert", "feieren"],
+            ["wäschen (wash)", "wäschen", "wäschs", "wäscht", "wäschen", "wäscht", "wäschen"],
+            ["bestueden (marry)", "bestueden", "bestiits", "bestit", "bestueden", "bestuet", "bestueden"],
+            ["gefalen (please)", "gefalen", "gefäls", "gefält", "gefalen", "gefaalt", "gefalen"],
+            ["hoffen (hope)", "hoffen", "hoffs", "hofft", "hoffen", "hofft", "hoffen"],
+            ["wënschen (wish)", "wënschen", "wënschs", "wënscht", "wënschen", "wënscht", "wënschen"],
+            ["liewen (live, be alive)", "liewen", "liefs", "lieft", "liewen", "lieft", "liewen"],
+            ["fillen (feel)", "fillen", "fills", "fillt", "fillen", "fillt", "fillen"],
+            ["grënnen (found, start)", "grënnen", "grënns", "grënnt", "grënnen", "grënnt", "grënnen"],
+            ["drécken (print, press)", "drécken", "drécks", "dréckt", "drécken", "dréckt", "drécken"],
+            ["programméieren (program)", "programméieren", "programméiers", "programméiert", "programméieren", "programméiert", "programméieren"],
+          ],
+        },
+        {
+          caption: "Perfect: helper + participle (from lod.lu)",
+          head: ["Verb", "Participle", "Helper", "Example"],
+          rows: [
+            ["wunnen", "gewunnt", "hunn", "Ech hu gewunnt."],
+            ["ginn (give)", "ginn", "hunn", "Ech hu ginn."],
+            ["fannen", "fonnt", "hunn", "Ech hu fonnt."],
+            ["heeschen", "geheescht", "hunn", "Ech hu geheescht."],
+            ["studéieren", "studéiert", "hunn", "Ech hu studéiert."],
+            ["lafen", "gelaf", "**sinn**", "Ech si gelaf."],
+            ["reesen", "gereest", "**sinn**", "Ech si gereest."],
+            ["kachen", "gekacht", "hunn", "Ech hu gekacht."],
+            ["schwammen", "geschwommen", "**sinn**", "Ech si geschwommen."],
+            ["besichen", "besicht", "hunn", "Ech hu besicht."],
+            ["kréien", "kritt", "hunn", "Ech hu kritt."],
+            ["doen", "gedoen", "hunn", "Ech hu gedoen."],
+            ["bréngen", "bruecht", "hunn", "Ech hu bruecht."],
+            ["feieren", "gefeiert", "hunn", "Ech hu gefeiert."],
+            ["wäschen", "gewäsch", "hunn", "Ech hu gewäsch."],
+            ["ufänken", "ugefaangen", "hunn", "Ech hunn ugefaangen."],
+            ["ophalen", "opgehalen", "hunn", "Ech hunn opgehalen."],
+            ["fortfueren", "fortgefuer", "**sinn**", "Ech si fortgefuer."],
+            ["ukommen", "ukomm", "**sinn**", "Ech sinn ukomm."],
+            ["akafen", "akaaft", "hunn", "Ech hunn akaaft."],
+            ["opmaachen", "opgemaach", "hunn", "Ech hunn opgemaach."],
+            ["zoumaachen", "zougemaach", "hunn", "Ech hunn zougemaach."],
+            ["uruffen", "ugeruff", "hunn", "Ech hunn ugeruff."],
+            ["bestueden", "bestuet", "hunn", "Mir hunn eis bestuet."],
+            ["gefalen", "gefall", "hunn", "Et huet mir gefall."],
+            ["hoffen", "gehofft", "hunn", "Ech hu gehofft."],
+            ["wënschen", "gewënscht", "hunn", "Ech hu mir e Vëlo gewënscht."],
+            ["liewen", "gelieft", "hunn", "Ech hunn zu Paräis gelieft."],
+            ["fillen", "gefillt", "hunn", "Ech hu mech gutt gefillt."],
+            ["grënnen", "gegrënnt", "hunn", "Mir hunn eng Firma gegrënnt."],
+            ["drécken", "gedréckt", "hunn", "Ech hunn eppes gedréckt."],
+            ["programméieren", "programméiert", "hunn", "Ech hu programméiert."],
+          ],
+        },
+      ],
+      examples: [],
+      mistakes: [],
+      check: [
+        ["du + fléien = ?", "du flitts"],
+        ["Perfect: Ech lafen.", "Ech si gelaf."],
       ],
     },
 

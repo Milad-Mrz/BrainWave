@@ -23,8 +23,24 @@ http://127.0.0.1:8000
 ```
 
 The first time you open it, register an account from the sign-in screen.
-Registration is open to anyone who can reach the server — this is meant to
+Registration is open on the local address (127.0.0.1) only. This is meant to
 run on your own machine or trusted network, not to be exposed publicly.
+
+### On your Tailscale network
+
+```bash
+./run_tailscale.sh
+```
+
+runs the app on this computer's Tailscale address only (port 8000), so your
+other devices on the tailnet can open `http://<tailscale-ip>:8000` (or
+`http://<machine-name>:8000` with MagicDNS). It is not reachable from the
+local network or the internet. On this address sign-up is off (create
+accounts on the local server first; `--allow-signup` turns it on), and the
+personal "My answers" files are only sent to a signed-in user
+(`--answers-user NAME` limits them to one account). If a firewall such as ufw
+is on, allow the port on the Tailscale interface:
+`sudo ufw allow in on tailscale0 to any port 8000 proto tcp`.
 
 If `brainwave.db` already has vocabulary and progress from an earlier
 single-user version of BrainWave, the **first account you register inherits
@@ -35,6 +51,8 @@ progress on any card, same as normal.
 
 ## Studying
 
+- The button at the top left closes the side panel, so the card or the page
+  uses the full width; press it again to open the panel.
 - **Words / Grammar** tabs at the top of the sidebar switch between the word
   reviewer and the grammar page. The grammar page (`web/grammar.js`) has the
   grammar points the Sproochentest needs, ordered by exam part, with tables,
@@ -43,21 +61,38 @@ progress on any card, same as normal.
   samples. Tick **Learned** on a section to track progress (saved in the
   browser, per account).
 - Every Luxembourgish sentence on the grammar page (examples, corrected
-  mistakes, quick-check answers, table cells, and one whole row for verb
-  tables) has a small speaker icon. The sounds are made by
+  mistakes, quick-check answers, examiner questions, table cells, and one
+  whole row for verb tables) has a small speaker icon, and a **blue** one
+  for the same sentence spoken **slowly**. The sounds are made by
   `python3 __updates/lod_vocabulary/make_grammar_audio.py --piper <piper> --model <lb_LU-femaleLOD-medium.onnx>`
   (real lod.lu recording when the text is exactly a dictionary word, else the
-  Piper Luxembourgish voice) and listed in `web/grammar_audio.js`. Re-run it
-  after editing `web/grammar.js`.
+  Piper Luxembourgish voice; the slow version is the lod.lu recording slowed
+  down, or femaleLOD at a slower speed) and listed in `web/grammar_audio.js`.
+  Re-run it after editing `web/grammar.js` or `web/my_answers.js`.
+- Table cells with two options (si / se, hien / hie, géif / géing …) have a
+  small **?** that opens a note on which one to use (`choices` in
+  `web/grammar.js`). Examiner questions show their English in parentheses.
+- **Grammar → My answers** lists example examiner questions with your own
+  answers, line by line, in the order of the test, each with normal and
+  slow audio. Tick "Hide my answers" to practise: click a line to see the
+  answer. Your answers are personal and are **not in git**: copy
+  `web/my_answers.example.js` to `web/my_answers.js`, write your answers,
+  and run `make_grammar_audio.py` (it writes `web/my_answers_audio.js`, also
+  not in git; these sentences are only spoken by the local voice, never sent
+  to a web service).
 - **Grammar → Flash cards** turns the grammar page into cards
   (`web/grammar_cards.js`): verb and article forms, "say it in
   Luxembourgish", "fix the mistake", examiner questions and the quick checks.
+  Every verb in a verb table has one card per form (present tense per
+  person and the perfect); the "More verbs" section adds other common verbs
+  from the page and the speaking answers, with forms from lod.lu.
   They have their **own Leitner box** (shown at the top in Grammar mode),
   saved on the server per user (`user_grammar_progress` table), with the same
   box rules as the words. Filter by section or by "Must" sections. Keys:
   `Space` reveal, `A` audio, `←`/`→` missed / remembered.
 - `node tests/test_grammar_cards.js` checks that the cards build and that
-  every grammar sentence has a sound file.
+  every grammar sentence (and every answer in "My answers") has a normal and
+  a slow sound file.
 - **Exam topic / Focus mistakes / Random in topic** in the sidebar filter and
   order what you study.
 - **Total / Due / Difficult** are your own progress across every card.
@@ -74,11 +109,16 @@ progress on any card, same as normal.
   `python3 __updates/lod_vocabulary/fetch_missing_audio.py [cards.csv]`, then
   make the rest with
   `python3 __updates/lod_vocabulary/make_tts_audio.py --piper <piper> --model <lb_LU-femaleLOD-medium.onnx>`.
-  The voice model is kept in `__updates/lod_vocabulary/voices/`; Piper itself
+  The voice models go in `__updates/lod_vocabulary/voices/` (not in git:
+  download `lb_LU-femaleLOD-medium`, `lb_LU-marylux-medium` and
+  `lb_LU-androgynous-medium`, `.onnx` and `.onnx.json`, from the Hugging Face
+  repository `mbarnig/lb_rhasspy_piper_tts`); Piper itself
   installs with `python3 -m venv tts && tts/bin/pip install piper-tts`
   (then `--piper tts/bin/piper`). The computer-voice clips were checked by
   having a speech model transcribe them blind and comparing with the text. Clips that
   another voice said more clearly use that voice (`voice_overrides.json`;
+  `slow_voice` picks another voice for the slow version only, and
+  `slow_from_normal` makes the slow version by slowing down the normal clip;
   the models for all three voices are in `voices/`).
 - Under the Luxembourgish word the card shows its **type** (noun with gender,
   verb, adjective, phrase…) and, in light text, the other forms spoken in the

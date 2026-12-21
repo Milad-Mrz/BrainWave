@@ -4,10 +4,12 @@
 //   grammarTableAudio(table)  -> which cells / rows of a table get a sound icon
 //   buildGrammarCards(G)      -> grammar flash cards built from window.GRAMMAR
 //   grammarAllSpeech(G)       -> every string the page or the cards will speak
+//   grammarChoiceFor(G, text) -> the "which one?" note for a two-option cell
+//   myAnswersSpeech(M)        -> every string the "My answers" tab will speak
 
 (function (root) {
   // Column headers that hold English or notes, not Luxembourgish.
-  const NOT_LB = new Set(["English", "Note", "Answer with", "Time", "Gender", "Helper", "Examiner asks"]);
+  const NOT_LB = new Set(["English", "Note", "Answer with", "Time", "Gender", "Helper"]);
   const PRONOUN_HEAD = ["", "ech", "du", "hien / hatt", "mir", "dir / Dir", "si"];
 
   const HOURS = ["null", "eng", "zwou", "dräi", "véier", "fënnef", "sechs", "siwen", "aacht", "néng", "zéng", "eelef", "zwielef"];
@@ -54,11 +56,17 @@
     return plain(text).split(" / ")[0].trim();
   }
 
+  // n-rule for the pronoun: "hien ass", but "hie mécht" (consonant other than n d t z h).
+  function withPronoun(pronoun, form) {
+    const keepN = /^[aeiouäëéöüAEIOUÄËÉÖÜndtzhNDTZH]/.test(form);
+    return `${pronoun === "hien" && !keepN ? "hie" : pronoun} ${form}`;
+  }
+
   // "sinn (be)" row -> "ech sinn, du bass, hien ass, mir sinn, dir sidd, si sinn"
   function conjugationLine(row) {
     return row
       .slice(1)
-      .map((cell, index) => `${firstChoice(PRONOUN_HEAD[index + 1])} ${firstChoice(cell)}`)
+      .map((cell, index) => withPronoun(firstChoice(PRONOUN_HEAD[index + 1]), firstChoice(cell)))
       .join(", ");
   }
 
@@ -80,7 +88,8 @@
         cells.push(row.map(() => ""));
       } else {
         rows.push("");
-        cells.push(row.map((cell, index) => (NOT_LB.has(table.head[index]) ? "" : grammarSpeech(cell))));
+        // Cells past the head (the answer's English in an inlineEnglish table) are not spoken.
+        cells.push(row.map((cell, index) => (index >= table.head.length || NOT_LB.has(table.head[index]) ? "" : grammarSpeech(cell))));
       }
     }
     return {rows, cells};
@@ -118,7 +127,7 @@
         row.slice(1).forEach((cell, index) => {
           if (!plain(cell)) return;
           const col = head[index + 1];
-          const back = conj ? `${firstChoice(col)} ${plain(cell)}` : plain(cell);
+          const back = conj ? withPronoun(firstChoice(col), plain(cell)) : plain(cell);
           out.push(card(section, "form", `${label} · ${col}`, back));
         });
       }
@@ -134,7 +143,8 @@
       } else if (key === "Time|Luxembourgish") {
         out.push(card(section, "say", cells[0], cells[1]));
       } else if (key === "Examiner asks|You answer|English") {
-        out.push(card(section, "answer", cells[0], cells[1], {hint: cells[2], frontSay: grammarSpeech(cells[0])}));
+        const hint = cells[3] ? `${cells[2]} → ${cells[3]}` : cells[2];
+        out.push(card(section, "answer", cells[0], cells[1], {hint, frontSay: grammarSpeech(cells[0])}));
       } else if (key === "Verb|Participle|Helper|Example") {
         out.push(card(section, "form", `${cells[0]} · perfect`, `${cells[2]} … ${cells[1]}`, {hint: cells[3], backSay: grammarSpeech(cells[3])}));
       } else if (key === "Adjective|Comparative|Superlative") {
@@ -188,6 +198,9 @@
       for (const [, right] of section.mistakes || []) add(right);
       for (const [, answer] of section.check || []) add(answer);
     }
+    for (const choice of grammar.choices || []) {
+      for (const [lb] of choice.examples || []) add(lb);
+    }
     for (const item of buildGrammarCards(grammar)) {
       if (item.frontSay) texts.add(item.frontSay);
       if (item.backSay) texts.add(item.backSay);
@@ -195,7 +208,28 @@
     return [...texts].sort();
   }
 
+  // The note for a cell that shows two options, e.g. "si / se" or "géifs / géings".
+  function grammarChoiceFor(grammar, text) {
+    const value = plain(text);
+    return (grammar.choices || []).find((choice) => choice.match.some((match) => value.includes(match))) || null;
+  }
+
+  function myAnswersSpeech(answers) {
+    const texts = new Set();
+    for (const block of (answers && answers.blocks) || []) {
+      for (const line of block.lines || []) {
+        for (const text of [line.q, line.a]) {
+          const spoken = grammarSpeech(text);
+          if (spoken) texts.add(spoken);
+        }
+      }
+    }
+    return [...texts].sort();
+  }
+
   root.grammarSpeech = grammarSpeech;
+  root.grammarChoiceFor = grammarChoiceFor;
+  root.myAnswersSpeech = myAnswersSpeech;
   root.grammarTableAudio = grammarTableAudio;
   root.buildGrammarCards = buildGrammarCards;
   root.grammarAllSpeech = grammarAllSpeech;

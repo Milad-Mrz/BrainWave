@@ -14,6 +14,7 @@ const state = {
   mode: "words",
   grammarRendered: false,
   grammarSub: "read",
+  choiceScroll: null, // grammar page scroll position when a "which one?" note was opened
   gCards: null,
   gProgress: {},
   gCard: null,
@@ -59,6 +60,7 @@ const els = {
   primaryActions: document.querySelector(".primaryActions"),
 
   menuBtn: document.querySelector("#menuBtn"),
+  sidebarToggle: document.querySelector("#sidebarToggle"),
   menuOverlay: document.querySelector("#menuOverlay"),
   menuPanel: document.querySelector("#menuPanel"),
   menuClose: document.querySelector("#menuClose"),
@@ -88,6 +90,12 @@ const els = {
   grammarBody: document.querySelector("#grammarBody"),
   grammarReadTab: document.querySelector("#grammarReadTab"),
   grammarCardsTab: document.querySelector("#grammarCardsTab"),
+  grammarAnswersTab: document.querySelector("#grammarAnswersTab"),
+  answersPanel: document.querySelector("#answersPanel"),
+  answersToc: document.querySelector("#answersToc"),
+  hideAnswers: document.querySelector("#hideAnswers"),
+  answersView: document.querySelector("#answersView"),
+  answersBody: document.querySelector("#answersBody"),
   grammarCardsPanel: document.querySelector("#grammarCardsPanel"),
   grammarSection: document.querySelector("#grammarSection"),
   grammarMustOnly: document.querySelector("#grammarMustOnly"),
@@ -145,6 +153,7 @@ async function init() {
   wireKeyboardShortcuts();
   wireSpeechVoices();
   wireModeTabs();
+  wireSidebarToggle();
 
   try {
     const me = await api("/api/me");
@@ -748,11 +757,30 @@ function escapeHtml(value) {
 // The grammar page is static content from grammar.js. "Learned" marks are
 // kept in this browser's localStorage, per account.
 
+// The side panel can be closed to give the card or the page the full width.
+function setSidebar(open) {
+  els.app.classList.toggle("sidebarClosed", !open);
+  els.sidebarToggle.setAttribute("aria-expanded", String(open));
+  els.sidebarToggle.title = open ? "Hide the side panel" : "Show the side panel";
+  localStorage.setItem("brainwave.sidebar", open ? "open" : "closed");
+}
+
+function wireSidebarToggle() {
+  setSidebar(localStorage.getItem("brainwave.sidebar") !== "closed");
+  els.sidebarToggle.addEventListener("click", () => setSidebar(els.app.classList.contains("sidebarClosed")));
+}
+
 function wireModeTabs() {
   els.modeWords.addEventListener("click", () => setMode("words"));
   els.modeGrammar.addEventListener("click", () => setMode("grammar"));
   els.grammarReadTab.addEventListener("click", () => setGrammarSub("read"));
   els.grammarCardsTab.addEventListener("click", () => setGrammarSub("cards"));
+  els.grammarAnswersTab.addEventListener("click", () => setGrammarSub("answers"));
+  els.hideAnswers.addEventListener("change", () => {
+    localStorage.setItem("brainwave.hideAnswers", els.hideAnswers.checked ? "1" : "");
+    els.answersBody.classList.toggle("hideAnswers", els.hideAnswers.checked);
+    els.answersBody.querySelectorAll(".aLine.shown").forEach((line) => line.classList.remove("shown"));
+  });
   els.grammarSection.addEventListener("change", () => nextGrammarCard());
   els.grammarMustOnly.addEventListener("change", () => nextGrammarCard());
   els.gRevealBtn.addEventListener("click", revealGrammarCard);
@@ -764,10 +792,18 @@ function wireModeTabs() {
     const button = event.target.closest("[data-say]");
     if (!button) return;
     event.preventDefault();
-    playSay(button.dataset.say);
+    playSay(button.dataset.say, button.dataset.slow === "1");
   };
   els.grammarBody.addEventListener("click", onSay);
   els.grammarCardsView.addEventListener("click", onSay);
+  els.answersBody.addEventListener("click", onSay);
+  // "Which one?" notes: one open at a time, placed next to their "?", closed on scroll.
+  els.grammarBody.addEventListener("toggle", placeChoiceBox, true);
+  // Close only after a real scroll (opening a note can nudge the page a little).
+  els.grammarBody.addEventListener("scroll", () => {
+    if (state.choiceScroll !== null && Math.abs(els.grammarBody.scrollTop - state.choiceScroll) > 60) closeChoices();
+  });
+  window.addEventListener("resize", () => closeChoices());
 }
 
 function setMode(mode) {
@@ -785,9 +821,11 @@ function setMode(mode) {
   if (grammar) {
     if (state.audio) state.audio.pause();
     renderGrammar();
-    setGrammarSub(localStorage.getItem("brainwave.grammarSub") === "cards" ? "cards" : "read");
+    const sub = localStorage.getItem("brainwave.grammarSub");
+    setGrammarSub(["cards", "answers"].includes(sub) ? sub : "read");
   } else {
     els.grammarCardsView.classList.add("hidden");
+    els.answersView.classList.add("hidden");
     clearTimeout(state.gRetryTimer);
     state.revealed = false;
     renderCard();
@@ -822,18 +860,30 @@ function richText(value) {
 // ---- sound icons: every Luxembourgish sentence has a recording made by
 // make_grammar_audio.py (grammar_audio.js maps the spoken text to a file).
 
-function sayUrl(text) {
-  return (window.GRAMMAR_AUDIO || {})[text] || null;
+// Normal and slow recordings: the grammar page (grammar_audio.js) and the
+// personal answers (my_answers_audio.js, not in git).
+function sayUrl(text, slow = false) {
+  const personal = window.MY_ANSWERS_AUDIO || {};
+  const maps = slow ? [window.GRAMMAR_AUDIO_SLOW, personal.slow] : [window.GRAMMAR_AUDIO, personal.normal];
+  for (const map of maps) if (map && map[text]) return map[text];
+  return null;
 }
 
+const SPEAKER_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+// A speaker icon, plus a blue one for the slow recording when there is one.
 function sayButton(source, preSpoken = false) {
   const text = preSpoken ? source : window.grammarSpeech(source);
   if (!text || !sayUrl(text)) return "";
-  return `<button class="say" type="button" data-say="${escapeHtml(text)}" title="Listen" aria-label="Listen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>`;
+  const value = escapeHtml(text);
+  const slow = sayUrl(text, true)
+    ? `<button class="say slow" type="button" data-say="${value}" data-slow="1" title="Listen slowly" aria-label="Listen slowly">${SPEAKER_SVG}</button>`
+    : "";
+  return `<span class="sayPair"><button class="say" type="button" data-say="${value}" title="Listen" aria-label="Listen">${SPEAKER_SVG}</button>${slow}</span>`;
 }
 
-function playSay(text) {
-  const url = sayUrl(text);
+function playSay(text, slow = false) {
+  const url = sayUrl(text, slow) || sayUrl(text);
   if (!url) return;
   if (state.audio) state.audio.pause();
   const audio = new Audio(url);
@@ -846,16 +896,69 @@ function sectionTitle(id) {
   return section ? section.title : id;
 }
 
+// The "which one?" box for a cell that shows two options (si / se …).
+function choiceBox(choice) {
+  const examples = (choice.examples || [])
+    .map(([lb, en]) => `<div class="choiceEx"><span class="lb">${richText(lb)}${sayButton(lb)}</span> <span class="tr">(${richText(en)})</span></div>`)
+    .join("");
+  return `<details class="choice"><summary title="Which one?">?</summary><div class="choiceBox">
+    <strong>${richText(choice.title)}</strong>${choice.text.map((line) => `<p>${richText(line)}</p>`).join("")}${examples}</div></details>`;
+}
+
+function closeChoices(except) {
+  if (!except) state.choiceScroll = null;
+  document.querySelectorAll("details.choice[open]").forEach((item) => {
+    if (item !== except) item.open = false;
+  });
+}
+
+function placeChoiceBox(event) {
+  const details = event.target;
+  if (!details.matches || !details.matches("details.choice") || !details.open) return;
+  closeChoices(details);
+  state.choiceScroll = els.grammarBody.scrollTop;
+  const box = details.querySelector(".choiceBox");
+  const mark = details.querySelector("summary").getBoundingClientRect();
+  const width = box.offsetWidth;
+  box.style.left = `${Math.max(8, Math.min(mark.left - 12, window.innerWidth - width - 12))}px`;
+  const below = mark.bottom + 6;
+  box.style.top = below + box.offsetHeight > window.innerHeight - 8
+    ? `${Math.max(8, mark.top - box.offsetHeight - 6)}px`
+    : `${below}px`;
+}
+
+function translation(text) {
+  return text ? ` <span class="tr">(${richText(text)})</span>` : "";
+}
+
 function renderGrammarTable(table) {
   const audio = window.grammarTableAudio(table);
-  // Tables read row by row (conjugations…) get one icon per row, in its own column.
-  const rowColumn = audio.rows.some(Boolean);
-  const head = table.head.map((cell) => `<th>${richText(cell)}</th>`).join("") + (rowColumn ? `<th class="rowSay"></th>` : "");
+  // Tables read row by row get one icon pair per row: in the first cell (the
+  // verb or row name) for wide matrix tables, else in its own column.
+  const rowAudio = audio.rows.some(Boolean);
+  const rowInFirst = rowAudio && table.head[0] === "";
+  const rowColumn = rowAudio && !rowInFirst;
+  // inlineEnglish: the English column (and an extra 4th field for the
+  // answer) is shown in parentheses after the Luxembourgish.
+  const columns = table.inlineEnglish ? 2 : table.head.length;
+  const headChoice = new Set();
+  const head = table.head.slice(0, columns).map((cell) => {
+    const choice = window.grammarChoiceFor(window.GRAMMAR, cell);
+    if (choice) headChoice.add(choice);
+    return `<th>${richText(cell)}${choice ? choiceBox(choice) : ""}</th>`;
+  }).join("") + (rowColumn ? `<th class="rowSay"></th>` : "");
   const rows = table.rows
     .map((row, rowIndex) => {
-      const cells = row.map((cell, index) => {
+      const shown = new Set(headChoice);
+      const cells = row.slice(0, columns).map((cell, index) => {
         const say = audio.cells[rowIndex][index] ? sayButton(audio.cells[rowIndex][index], true) : "";
-        return `<td>${richText(cell)}${say}</td>`;
+        const english = table.inlineEnglish ? translation(row[index + 2]) : "";
+        // One note per row is enough (the "would" row has géif / géing in every cell).
+        const choice = window.grammarChoiceFor(window.GRAMMAR, cell);
+        const box = choice && !shown.has(choice) ? choiceBox(choice) : "";
+        if (choice) shown.add(choice);
+        const rowSay = rowInFirst && index === 0 && audio.rows[rowIndex] ? sayButton(audio.rows[rowIndex], true) : "";
+        return `<td>${richText(cell)}${say}${rowSay}${english}${box}</td>`;
       });
       if (rowColumn) cells.push(`<td class="rowSay">${audio.rows[rowIndex] ? sayButton(audio.rows[rowIndex], true) : ""}</td>`);
       return `<tr>${cells.join("")}</tr>`;
@@ -923,10 +1026,10 @@ function renderGrammar() {
   const learned = learnedSet();
 
   const mapRows = grammar.intro.map
-    .map(([part, example, ids]) => `
+    .map(([part, example, ids, english]) => `
       <tr>
         <td><strong>${richText(part)}</strong></td>
-        <td><em>${richText(example)}</em>${example.includes("?") ? sayButton(example) : ""}</td>
+        <td><em>${richText(example)}</em>${example.includes("?") ? sayButton(example) : ""}${translation(english)}</td>
         <td class="mapLinks">${ids.map((id) => `<a class="chip" href="#g-${id}" data-goto="${id}">${richText(sectionTitle(id))}</a>`).join("")}</td>
       </tr>`)
     .join("");
@@ -999,24 +1102,99 @@ function renderGrammar() {
 // own Leitner box: progress is saved on the server per user, keyed by card,
 // with the same box rules as the word cards.
 
+// Three tabs: "read" (grammar page), "cards" (flash cards), "answers" (My answers).
 function setGrammarSub(sub) {
   state.grammarSub = sub;
   localStorage.setItem("brainwave.grammarSub", sub);
+  const read = sub === "read";
   const cards = sub === "cards";
-  els.grammarReadTab.classList.toggle("active", !cards);
+  const answers = sub === "answers";
+  els.grammarReadTab.classList.toggle("active", read);
   els.grammarCardsTab.classList.toggle("active", cards);
+  els.grammarAnswersTab.classList.toggle("active", answers);
   els.grammarCardsPanel.classList.toggle("hidden", !cards);
-  els.grammarToc.classList.toggle("hidden", cards);
-  els.grammarProgress.classList.toggle("hidden", cards);
-  els.grammarView.classList.toggle("hidden", cards);
+  els.answersPanel.classList.toggle("hidden", !answers);
+  els.answersToc.classList.toggle("hidden", !answers);
+  els.grammarToc.classList.toggle("hidden", !read);
+  els.grammarProgress.classList.toggle("hidden", !read);
+  els.grammarView.classList.toggle("hidden", !read);
   els.grammarCardsView.classList.toggle("hidden", !cards);
+  els.answersView.classList.toggle("hidden", !answers);
   if (state.audio) state.audio.pause();
+  clearTimeout(state.gRetryTimer);
   if (cards) startGrammarCards();
   else {
-    clearTimeout(state.gRetryTimer);
+    if (answers) renderAnswers().then(updateGrammarProgress);
     updateGrammarProgress();
     loadGrammarProgress().catch(() => {});
   }
+}
+
+// --------------------------------------------------------------- my answers
+//
+// Example examiner questions and the user's own answers (my_answers.js),
+// line by line. With "Hide my answers" on, a click on a line shows its answer.
+
+// The personal answers and their audio need a signed-in session (the server
+// answers 404 otherwise); without them the example answers stay.
+function loadScript(src) {
+  return new Promise((resolve) => {
+    const script = document.createElement("script");
+    script.src = src;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.head.appendChild(script);
+  });
+}
+
+async function loadPersonalAnswers() {
+  if (!state.personalLoad) {
+    state.personalLoad = (async () => {
+      if (await loadScript("/my_answers.js")) await loadScript("/my_answers_audio.js");
+    })();
+  }
+  return state.personalLoad;
+}
+
+async function renderAnswers() {
+  await loadPersonalAnswers();
+  const data = window.MY_ANSWERS;
+  if (state.answersRendered || !data || state.grammarSub !== "answers") return;
+  state.answersRendered = true;
+  const blocks = data.blocks
+    .map((block) => `
+      <section class="gSection aBlock" id="a-${escapeHtml(block.id)}">
+        <div class="gTitleRow"><h3>${richText(block.title)}</h3></div>
+        ${block.lines
+          .map((line) => `
+            <div class="aLine">
+              <div class="aQ"><span class="aWho">Examiner</span><span class="aText"><span class="lb">${richText(line.q)}${sayButton(line.q)}</span>${translation(line.qEn)}</span></div>
+              <div class="aA"><span class="aWho">Me</span><span class="aText"><span class="lb">${richText(line.a)}${sayButton(line.a)}</span>${translation(line.aEn)}</span><span class="aHidden">click to show the answer</span></div>
+            </div>`)
+          .join("")}
+      </section>`)
+    .join("");
+  els.answersBody.innerHTML = `
+    <header class="gHead">
+      <h2>${richText(data.title)}</h2>
+      <p>${richText(data.intro || "")}</p>
+    </header>${blocks}`;
+  els.answersToc.innerHTML = data.blocks
+    .map((block) => `<button class="tocItem" type="button" data-goto="${escapeHtml(block.id)}"><span class="tocDot must"></span><span>${richText(block.title)}</span><span></span></button>`)
+    .join("");
+  els.answersToc.addEventListener("click", (event) => {
+    const target = event.target.closest("[data-goto]");
+    const block = target && document.getElementById(`a-${target.dataset.goto}`);
+    if (block) els.answersBody.scrollTo({top: block.offsetTop - 16});
+  });
+  // Practice mode: a click on a hidden answer shows it.
+  els.answersBody.addEventListener("click", (event) => {
+    if (!els.hideAnswers.checked || event.target.closest("[data-say]")) return;
+    const line = event.target.closest(".aLine");
+    if (line) line.classList.toggle("shown");
+  });
+  els.hideAnswers.checked = localStorage.getItem("brainwave.hideAnswers") === "1";
+  els.answersBody.classList.toggle("hideAnswers", els.hideAnswers.checked);
 }
 
 function grammarCards() {
@@ -1186,7 +1364,11 @@ function updateGrammarProgress() {
   els.grammarToc.querySelectorAll("[data-done]").forEach((mark) => {
     mark.textContent = learned.has(mark.dataset.done) ? "\u2713" : "";
   });
-  if (state.mode === "grammar" && state.grammarSub === "read") {
+  if (state.mode === "grammar" && state.grammarSub === "answers" && window.MY_ANSWERS) {
+    const lines = window.MY_ANSWERS.blocks.reduce((sum, block) => sum + block.lines.length, 0);
+    els.cardMeta.textContent = `My answers | ${lines} questions`;
+    els.streak.textContent = "Say each answer out loud";
+  } else if (state.mode === "grammar" && state.grammarSub === "read") {
     els.cardMeta.textContent = `Grammar | ${sections.length} sections`;
     els.streak.textContent = `${done} learned`;
   }

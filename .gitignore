@@ -7,3 +7,6 @@ __pycache__/
 *.db.before-*
 *.before-spelling.csv
 __updates/edit/
+# Personal speaking answers and their audio map
+web/my_answers.js
+web/my_answers_audio.js

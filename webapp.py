@@ -20,6 +20,10 @@ ROOT = Path(__file__).resolve().parent
 WEB_ROOT = ROOT / "web"
 
 SESSION_COOKIE = "bw_session"
+# Personal files ("My answers" and their audio): served only to a signed-in
+# user (and only to --answers-user when it is set), never to anyone else.
+PERSONAL_FILES = {"/my_answers.js", "/my_answers_audio.js"}
+PERSONAL_AUDIO_PREFIXES = ("/audio/P_", "/audio/PS_")
 SESSION_MAX_AGE = brainwave.SESSION_LIFETIME_DAYS * 24 * 60 * 60
 MAX_CSV_UPLOAD_BYTES = 2 * 1024 * 1024
 
@@ -35,6 +39,8 @@ class AuthError(Exception):
 
 class BrainWaveHandler(BaseHTTPRequestHandler):
     database = brainwave.DEFAULT_DATABASE
+    allow_signup = True
+    answers_user: str | None = None
 
     # -- routing -----------------------------------------------------------
 
@@ -108,6 +114,8 @@ class BrainWaveHandler(BaseHTTPRequestHandler):
             payload = self.read_json()
 
             if parsed.path == "/api/register":
+                if not self.allow_signup:
+                    raise AuthError(HTTPStatus.FORBIDDEN, "sign-up is turned off on this server")
                 self.handle_register(payload)
                 return
 
@@ -236,6 +244,12 @@ class BrainWaveHandler(BaseHTTPRequestHandler):
             raise AuthError(HTTPStatus.UNAUTHORIZED, "not signed in")
         return session
 
+    def may_see_personal(self) -> bool:
+        session = self.current_session()
+        if not session:
+            return False
+        return self.answers_user is None or session["username"] == self.answers_user
+
     def require_csrf(self, session: dict[str, object]) -> None:
         provided = self.headers.get("X-CSRF-Token", "")
         expected = str(session["csrf_token"])
@@ -265,6 +279,10 @@ class BrainWaveHandler(BaseHTTPRequestHandler):
     def serve_static(self, path: str, head_only: bool = False) -> None:
         if path in {"", "/"}:
             path = "/index.html"
+
+        if (path in PERSONAL_FILES or path.startswith(PERSONAL_AUDIO_PREFIXES)) and not self.may_see_personal():
+            self.send_error(HTTPStatus.NOT_FOUND)
+            return
 
         root, relative = WEB_ROOT, path.lstrip("/")
         if path.startswith("/audio/"):
@@ -319,12 +337,20 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--db", type=Path, default=brainwave.DEFAULT_DATABASE)
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument(
+        "--allow-signup", action=argparse.BooleanOptionalAction, default=None,
+        help="allow new accounts (default: only when the host is 127.0.0.1 / localhost)",
+    )
+    parser.add_argument("--answers-user", help="the only account that may see My answers (default: any signed-in user)")
     return parser
 
 
 def main() -> int:
     args = build_parser().parse_args()
     BrainWaveHandler.database = args.db
+    local = args.host in {"127.0.0.1", "localhost", "::1"}
+    BrainWaveHandler.allow_signup = local if args.allow_signup is None else args.allow_signup
+    BrainWaveHandler.answers_user = args.answers_user
     server = ThreadingHTTPServer((args.host, args.port), BrainWaveHandler)
     print(f"BrainWave web app running at http://{args.host}:{args.port}")
     print("Press Ctrl+C to stop.")

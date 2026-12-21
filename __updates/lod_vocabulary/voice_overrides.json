@@ -3,8 +3,14 @@
   "length_scale": 1.1,
   "voice": "lb_LU-marylux-medium"
  },
+ "Ech hu ginn.": {
+  "length_scale": 1.1,
+  "slow_from_normal": true,
+  "voice": "lb_LU-marylux-medium"
+ },
  "Ech hunn d'Mier gesinn.": {
   "length_scale": 1.1,
+  "slow_from_normal": true,
   "voice": "lb_LU-marylux-medium"
  },
  "Ech mengen, et ass Summer, well d'Leit T-Shirten unhunn.": {
@@ -23,21 +29,43 @@
   "length_scale": 1.3,
   "voice": "lb_LU-femaleLOD-medium"
  },
- "Wien?, Wie?": {
-  "length_scale": 1.3,
-  "voice": "lb_LU-androgynous-medium"
- },
  "bloe": {
   "length_scale": 1.3,
   "voice": "lb_LU-marylux-medium"
  },
+ "bruecht": {
+  "length_scale": 1.3,
+  "slow_voice": "lb_LU-marylux-medium",
+  "voice": "lb_LU-femaleLOD-medium"
+ },
+ "dir dréckt": {
+  "length_scale": 1.3,
+  "voice": "lb_LU-femaleLOD-medium"
+ },
  "dir drénkt": {
   "length_scale": 1.3,
+  "slow_voice": "lb_LU-marylux-medium",
   "voice": "lb_LU-marylux-medium"
  },
  "dir fuert": {
   "length_scale": 1.3,
   "voice": "lb_LU-marylux-medium"
+ },
+ "dir gefaalt": {
+  "length_scale": 1.3,
+  "voice": "lb_LU-androgynous-medium"
+ },
+ "dir grënnt": {
+  "slow_voice": "lb_LU-femaleLOD-medium",
+  "voice": "lb_LU-femaleLOD-medium"
+ },
+ "dir léiert": {
+  "length_scale": 1.3,
+  "voice": "lb_LU-femaleLOD-medium"
+ },
+ "dir stitt op": {
+  "length_scale": 1.1,
+  "voice": "lb_LU-androgynous-medium"
  },
  "dir wollt": {
   "length_scale": 1.3,
@@ -45,23 +73,59 @@
  },
  "dir, Dir": {
   "length_scale": 1.3,
+  "slow_from_normal": true,
   "voice": "lb_LU-androgynous-medium"
  },
- "du häss": {
+ "du bestiits": {
+  "length_scale": 1.3,
+  "voice": "lb_LU-femaleLOD-medium"
+ },
+ "du drécks": {
+  "length_scale": 1.3,
+  "voice": "lb_LU-femaleLOD-medium"
+ },
+ "du fills": {
   "length_scale": 1.3,
   "voice": "lb_LU-marylux-medium"
  },
+ "du grënns": {
+  "slow_voice": "lb_LU-androgynous-medium",
+  "voice": "lb_LU-femaleLOD-medium"
+ },
+ "du heeschs": {
+  "length_scale": 1.3,
+  "voice": "lb_LU-marylux-medium"
+ },
+ "du häss": {
+  "length_scale": 1.3,
+  "slow_voice": "lb_LU-marylux-medium",
+  "voice": "lb_LU-marylux-medium"
+ },
+ "du keefs an": {
+  "length_scale": 1.1,
+  "voice": "lb_LU-femaleLOD-medium"
+ },
  "du ëss": {
   "length_scale": 1.3,
+  "slow_voice": "lb_LU-androgynous-medium",
   "voice": "lb_LU-femaleLOD-medium"
  },
  "ech huelen": {
   "length_scale": 1.3,
+  "slow_voice": "lb_LU-marylux-medium",
   "voice": "lb_LU-marylux-medium"
  },
  "ech hätt, du häss, hien hätt, mir hätten, dir hätt, si hätten": {
   "length_scale": 1.1,
   "voice": "lb_LU-marylux-medium"
+ },
+ "ech liewen": {
+  "slow_voice": "lb_LU-marylux-medium",
+  "voice": "lb_LU-femaleLOD-medium"
+ },
+ "ech schwammen": {
+  "slow_voice": "lb_LU-femaleLOD-medium",
+  "voice": "lb_LU-femaleLOD-medium"
  },
  "ech war": {
   "length_scale": 1.3,
@@ -69,30 +133,146 @@
  },
  "en, e": {
   "length_scale": 1.3,
+  "slow_from_normal": true,
   "voice": "lb_LU-femaleLOD-medium"
+ },
+ "gedoen": {
+  "length_scale": 1.3,
+  "slow_voice": "lb_LU-femaleLOD-medium",
+  "voice": "lb_LU-marylux-medium"
+ },
+ "gefall": {
+  "length_scale": 1.3,
+  "slow_voice": "lb_LU-marylux-medium",
+  "voice": "lb_LU-marylux-medium"
+ },
+ "gefeiert": {
+  "slow_voice": "lb_LU-marylux-medium",
+  "voice": "lb_LU-femaleLOD-medium"
+ },
+ "gefillt": {
+  "slow_voice": "lb_LU-androgynous-medium",
+  "voice": "lb_LU-femaleLOD-medium"
+ },
+ "gegrënnt": {
+  "slow_from_normal": true,
+  "voice": "lb_LU-femaleLOD-medium"
+ },
+ "geheescht": {
+  "length_scale": 1.3,
+  "slow_from_normal": true,
+  "voice": "lb_LU-marylux-medium"
+ },
+ "gehofft": {
+  "length_scale": 1.3,
+  "slow_voice": "lb_LU-androgynous-medium",
+  "voice": "lb_LU-androgynous-medium"
+ },
+ "gekacht": {
+  "length_scale": 1.3,
+  "slow_voice": "lb_LU-marylux-medium",
+  "voice": "lb_LU-androgynous-medium"
  },
  "gekuckt": {
   "length_scale": 1.3,
+  "slow_voice": "lb_LU-androgynous-medium",
+  "voice": "lb_LU-marylux-medium"
+ },
+ "gereest": {
+  "slow_voice": "lb_LU-femaleLOD-medium",
+  "voice": "lb_LU-femaleLOD-medium"
+ },
+ "geschwommen": {
+  "length_scale": 1.3,
+  "voice": "lb_LU-femaleLOD-medium"
+ },
+ "gewunnt": {
+  "length_scale": 1.3,
+  "slow_voice": "lb_LU-marylux-medium",
+  "voice": "lb_LU-femaleLOD-medium"
+ },
+ "gewënscht": {
+  "slow_voice": "lb_LU-marylux-medium",
+  "voice": "lb_LU-femaleLOD-medium"
+ },
+ "grënnen": {
+  "length_scale": 1.3,
+  "slow_voice": "lb_LU-marylux-medium",
   "voice": "lb_LU-marylux-medium"
  },
  "hatt ësst": {
   "length_scale": 1.3,
+  "slow_voice": "lb_LU-femaleLOD-medium",
   "voice": "lb_LU-femaleLOD-medium"
  },
- "hien gesäit": {
+ "hie bestit": {
+  "slow_from_normal": true,
+  "voice": "lb_LU-femaleLOD-medium"
+ },
+ "hie bréngt": {
   "length_scale": 1.3,
   "voice": "lb_LU-marylux-medium"
  },
- "hien gëtt": {
+ "hie fillt": {
+  "slow_from_normal": true,
+  "voice": "lb_LU-femaleLOD-medium"
+ },
+ "hie flitt": {
+  "slow_voice": "lb_LU-marylux-medium",
+  "voice": "lb_LU-femaleLOD-medium"
+ },
+ "hie gesäit": {
   "length_scale": 1.3,
   "voice": "lb_LU-marylux-medium"
+ },
+ "hie grënnt": {
+  "length_scale": 1.3,
+  "voice": "lb_LU-femaleLOD-medium"
+ },
+ "hie gëtt": {
+  "length_scale": 1.3,
+  "voice": "lb_LU-marylux-medium"
+ },
+ "hie konnt": {
+  "length_scale": 1.3,
+  "voice": "lb_LU-marylux-medium"
+ },
+ "hie lieft": {
+  "slow_voice": "lb_LU-marylux-medium",
+  "voice": "lb_LU-femaleLOD-medium"
+ },
+ "hie léiert": {
+  "slow_voice": "lb_LU-marylux-medium",
+  "voice": "lb_LU-femaleLOD-medium"
+ },
+ "hie mécht": {
+  "length_scale": 1.3,
+  "voice": "lb_LU-marylux-medium"
+ },
+ "hie schafft": {
+  "slow_voice": "lb_LU-marylux-medium",
+  "voice": "lb_LU-femaleLOD-medium"
+ },
+ "hie schwëmmt": {
+  "length_scale": 1.3,
+  "voice": "lb_LU-femaleLOD-medium"
+ },
+ "hie wier": {
+  "slow_voice": "lb_LU-marylux-medium",
+  "voice": "lb_LU-femaleLOD-medium"
+ },
+ "hie wollt": {
+  "length_scale": 1.3,
+  "voice": "lb_LU-femaleLOD-medium"
  },
  "hien hätt": {
   "length_scale": 1.3,
+  "slow_from_normal": true,
   "voice": "lb_LU-marylux-medium"
  },
  "kaaft": {
   "length_scale": 1.3,
+  "slow_voice": "lb_LU-marylux-medium",
   "voice": "lb_LU-marylux-medium"
  },
  "keen, kee": {
@@ -101,22 +281,82 @@
  },
  "komm": {
   "length_scale": 1.3,
+  "slow_voice": "lb_LU-marylux-medium",
+  "voice": "lb_LU-marylux-medium"
+ },
+ "kritt": {
+  "slow_voice": "lb_LU-androgynous-medium",
+  "voice": "lb_LU-femaleLOD-medium"
+ },
+ "mir doen, dinn": {
+  "length_scale": 1.1,
+  "slow_from_normal": true,
+  "voice": "lb_LU-androgynous-medium"
+ },
+ "mir drécken": {
+  "slow_voice": "lb_LU-marylux-medium",
+  "voice": "lb_LU-femaleLOD-medium"
+ },
+ "mir halen op": {
+  "length_scale": 1.1,
+  "voice": "lb_LU-androgynous-medium"
+ },
+ "mir kommen un": {
+  "length_scale": 1.1,
+  "voice": "lb_LU-marylux-medium"
+ },
+ "mir liewen": {
+  "length_scale": 1.3,
+  "slow_voice": "lb_LU-marylux-medium",
+  "voice": "lb_LU-marylux-medium"
+ },
+ "si besichen": {
+  "length_scale": 1.3,
+  "slow_voice": "lb_LU-marylux-medium",
+  "voice": "lb_LU-femaleLOD-medium"
+ },
+ "si drécken": {
+  "length_scale": 1.3,
+  "voice": "lb_LU-marylux-medium"
+ },
+ "si fillen": {
+  "length_scale": 1.3,
   "voice": "lb_LU-marylux-medium"
  },
  "si gesinn": {
   "length_scale": 1.3,
+  "slow_voice": "lb_LU-marylux-medium",
   "voice": "lb_LU-marylux-medium"
  },
  "si ginn": {
   "length_scale": 1.3,
+  "slow_voice": "lb_LU-marylux-medium",
   "voice": "lb_LU-femaleLOD-medium"
  },
  "si haten": {
   "length_scale": 1.3,
   "voice": "lb_LU-femaleLOD-medium"
  },
+ "si heeschen": {
+  "slow_voice": "lb_LU-marylux-medium",
+  "voice": "lb_LU-femaleLOD-medium"
+ },
+ "si kafen an": {
+  "length_scale": 1.1,
+  "voice": "lb_LU-marylux-medium"
+ },
+ "si liewen": {
+  "length_scale": 1.3,
+  "slow_voice": "lb_LU-marylux-medium",
+  "voice": "lb_LU-marylux-medium"
+ },
  "si, se": {
   "length_scale": 1.3,
+  "slow_voice": "lb_LU-marylux-medium",
   "voice": "lb_LU-marylux-medium"
+ },
+ "studéiert": {
+  "slow_voice": "lb_LU-marylux-medium",
+  "voice": "lb_LU-femaleLOD-medium"
  }
 }

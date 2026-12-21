@@ -60,6 +60,46 @@ class BrainWaveWebAppTests(unittest.TestCase):
         self.assertIn("javascript", content_type)
         self.assertIn(b"window.GRAMMAR", raw)
 
+    def get_with_cookie(self, path, cookie=None):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port)
+        conn.request("GET", path, headers={"Cookie": cookie} if cookie else {})
+        response = conn.getresponse()
+        raw = response.read()
+        conn.close()
+        return response.status, raw
+
+    def test_personal_answers_need_a_signed_in_user(self):
+        web = Path(self.temp_dir.name) / "web"
+        web.mkdir(exist_ok=True)
+        (web / "my_answers.js").write_text("window.MY_ANSWERS = {};", encoding="utf-8")
+        old_root = webapp.WEB_ROOT
+        webapp.WEB_ROOT = web
+        try:
+            status, _ = self.get_with_cookie("/my_answers.js")
+            self.assertEqual(status, 404)
+            status, _ = self.get_with_cookie("/audio/P_000000000000.m4a")
+            self.assertEqual(status, 404)
+            cookie, _ = self.register("answers_owner")
+            status, raw = self.get_with_cookie("/my_answers.js", cookie)
+            self.assertEqual(status, 200)
+            self.assertIn(b"MY_ANSWERS", raw)
+            # With --answers-user, other accounts do not see them.
+            webapp.BrainWaveHandler.answers_user = "someone_else"
+            status, _ = self.get_with_cookie("/my_answers.js", cookie)
+            self.assertEqual(status, 404)
+        finally:
+            webapp.WEB_ROOT = old_root
+            webapp.BrainWaveHandler.answers_user = None
+
+    def test_signup_can_be_turned_off(self):
+        webapp.BrainWaveHandler.allow_signup = False
+        try:
+            status, body, _ = self.request("POST", "/api/register", {"username": "late_user", "password": "correcthorsebattery"})
+            self.assertEqual(status, 403)
+            self.assertIn("sign-up", body["error"])
+        finally:
+            webapp.BrainWaveHandler.allow_signup = True
+
     def test_audio_route_does_not_leave_the_audio_folder(self):
         status, _, _ = self.get_raw("/audio/../../brainwave.py")
         self.assertEqual(status, 404)
