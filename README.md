@@ -8,6 +8,20 @@ The old Kivy prototype is still in `source/`. The current app is `brainwave.py`
 Python standard library. Vocabulary is shared; each account's study progress
 (Leitner position, due dates, mistakes) is kept separate.
 
+## Screenshots
+
+| Word review | Menu and statistics |
+|---|---|
+| ![Word review card](docs/screenshots/words.png) | ![Menu with statistics](docs/screenshots/menu.png) |
+
+| Grammar page | Grammar flash cards |
+|---|---|
+| ![Grammar page](docs/screenshots/grammar.png) | ![Grammar flash cards](docs/screenshots/grammar-cards.png) |
+
+**Dark theme**
+
+![Dark theme](docs/screenshots/dark.png)
+
 ## Quick Start
 
 Start the local web app:
